@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { DEFAULT_ARTICLE_IMAGE, SITE_NAME } from './siteConfig';
 
 export interface CommentItem {
   id: string;
@@ -36,7 +37,6 @@ export interface Article {
   views: number;
   likes: number;
   commentsCount: number;
-  whatsappChannelLink?: string;
   commentsList?: CommentItem[];
 }
 
@@ -45,24 +45,31 @@ export function formatTimeAgo(dateInput: string | Date | undefined): string {
   const date = new Date(dateInput);
   if (isNaN(date.getTime())) return typeof dateInput === 'string' ? dateInput : 'Recently';
 
-  const now = new Date();
-  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 60) return 'Just now';
 
-  if (seconds < 0 || seconds < 60) return 'Just now';
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`;
+
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+
   const weeks = Math.floor(days / 7);
   if (weeks < 4) return `${weeks} week${weeks === 1 ? '' : 's'} ago`;
+
   const months = Math.floor(days / 30);
   if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+
   const years = Math.floor(days / 365);
   return `${years} year${years === 1 ? '' : 's'} ago`;
 }
 
+const WBN_MEDIA_PATTERN = /<!--WBN_MEDIA:([\s\S]*?)-->/;
+
+// Extra media fields are embedded in `content` because the Supabase `articles` table lacks dedicated columns for them.
 export function parseArticleMedia(rawContent: string): {
   content: string;
   secondImageUrl?: string;
@@ -71,11 +78,12 @@ export function parseArticleMedia(rawContent: string): {
   xPostUrl?: string;
 } {
   if (!rawContent) return { content: '', additionalImages: [] };
-  const match = rawContent.match(/<!--WBN_MEDIA:([\s\S]*?)-->/);
+
+  const match = rawContent.match(WBN_MEDIA_PATTERN);
   if (match) {
     try {
       const parsed = JSON.parse(match[1]);
-      const cleanContent = rawContent.replace(/<!--WBN_MEDIA:[\s\S]*?-->/, '').trim();
+      const cleanContent = rawContent.replace(WBN_MEDIA_PATTERN, '').trim();
       return {
         content: cleanContent,
         secondImageUrl: parsed.secondImageUrl || undefined,
@@ -87,6 +95,7 @@ export function parseArticleMedia(rawContent: string): {
       console.error('Error parsing WBN_MEDIA metadata:', e);
     }
   }
+
   return {
     content: rawContent,
     additionalImages: [],
@@ -94,7 +103,7 @@ export function parseArticleMedia(rawContent: string): {
 }
 
 export function serializeArticleMedia(article: Partial<Article>): string {
-  const baseContent = (article.content || '').replace(/<!--WBN_MEDIA:[\s\S]*?-->/, '').trim();
+  const baseContent = (article.content || '').replace(WBN_MEDIA_PATTERN, '').trim();
   const hasMediaMeta = Boolean(
     article.secondImageUrl ||
     (article.additionalImages && article.additionalImages.length > 0) ||
@@ -108,7 +117,8 @@ export function serializeArticleMedia(article: Partial<Article>): string {
 
   const meta = {
     secondImageUrl: article.secondImageUrl || undefined,
-    additionalImages: article.additionalImages && article.additionalImages.length > 0 ? article.additionalImages : undefined,
+    additionalImages:
+      article.additionalImages && article.additionalImages.length > 0 ? article.additionalImages : undefined,
     videoUrl: article.videoUrl || undefined,
     xPostUrl: article.xPostUrl || undefined,
   };
@@ -116,7 +126,39 @@ export function serializeArticleMedia(article: Partial<Article>): string {
   return `${baseContent}\n\n<!--WBN_MEDIA:${JSON.stringify(meta)}-->`;
 }
 
-// 1. Ultra-Fast Direct Live Retrieval (Safe SELECT * with 20-item fast limit)
+function mapRowToArticle(item: any): Article {
+  const rawDate = item.published_at || item.created_at || new Date().toISOString();
+  const { content: cleanContent, secondImageUrl, additionalImages, videoUrl, xPostUrl } = parseArticleMedia(
+    item.content || ''
+  );
+
+  return {
+    id: item.id || item.slug,
+    title: item.title,
+    slug: item.slug,
+    category: item.category || 'General',
+    summary: item.summary || '',
+    content: cleanContent,
+    imageUrl: item.image_url || DEFAULT_ARTICLE_IMAGE,
+    secondImageUrl,
+    additionalImages,
+    videoUrl,
+    xPostUrl,
+    createdAtRaw: rawDate,
+    publishedAt: formatTimeAgo(rawDate),
+    readTime: item.read_time || '3 min read',
+    author: SITE_NAME,
+    authorAvatar: '/logo.png',
+    isTopStory: item.is_top_story || false,
+    isBreaking: item.is_breaking || false,
+    isTrending: item.is_trending || false,
+    views: item.views || 1,
+    likes: item.likes || 0,
+    commentsCount: item.comments_count || 0,
+    commentsList: item.comments_list || [],
+  };
+}
+
 export async function fetchArticlesFromSupabase(limitCount = 20): Promise<Article[]> {
   if (!supabase) return [];
 
@@ -132,62 +174,27 @@ export async function fetchArticlesFromSupabase(limitCount = 20): Promise<Articl
       return [];
     }
 
-    const mapped: Article[] = data.map((item: any) => {
-      const rawDate = item.published_at || item.created_at || new Date().toISOString();
-      const { content: cleanContent, secondImageUrl, additionalImages, videoUrl, xPostUrl } = parseArticleMedia(item.content || '');
-
-      return {
-        id: item.id || item.slug,
-        title: item.title,
-        slug: item.slug,
-        category: item.category || 'General',
-        summary: item.summary || '',
-        content: cleanContent,
-        imageUrl: item.image_url || 'https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=800&q=80',
-        secondImageUrl,
-        additionalImages,
-        videoUrl,
-        xPostUrl,
-        createdAtRaw: rawDate,
-        publishedAt: formatTimeAgo(rawDate),
-        readTime: item.read_time || '3 min read',
-        author: 'West Bridge News',
-        authorAvatar: '/logo.png',
-        isTopStory: item.is_top_story || false,
-        isBreaking: item.is_breaking || false,
-        isTrending: item.is_trending || false,
-        views: item.views || 1,
-        likes: item.likes || 0,
-        commentsCount: item.comments_count || 0,
-        commentsList: item.comments_list || [],
-      };
-    });
-
-    mapped.sort((a, b) => {
-      const da = new Date(a.createdAtRaw || a.publishedAt).getTime();
-      const db = new Date(b.createdAtRaw || b.publishedAt).getTime();
-      return db - da;
-    });
-
-    return mapped;
+    return data
+      .map(mapRowToArticle)
+      .sort((a, b) => {
+        const da = new Date(a.createdAtRaw || a.publishedAt).getTime();
+        const db = new Date(b.createdAtRaw || b.publishedAt).getTime();
+        return db - da;
+      });
   } catch (e) {
     console.error('Supabase exception:', e);
     return [];
   }
 }
 
-// 2. Direct Live Article Fetch by Slug
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
-  if (!slug) return undefined;
+  if (!slug || !supabase) return undefined;
   const decodedSlug = decodeURIComponent(slug).trim().toLowerCase();
 
-  if (!supabase) return undefined;
-
   try {
-    // Exact match query
     let { data, error } = await supabase.from('articles').select('*').eq('slug', decodedSlug).maybeSingle();
 
-    // Partial prefix query (if slug was truncated when shared on social media)
+    // Prefix fallback recovers articles whose URL slug was truncated when shared on messaging apps
     if (!data) {
       const { data: ilikeList } = await supabase
         .from('articles')
@@ -200,34 +207,7 @@ export async function getArticleBySlug(slug: string): Promise<Article | undefine
     }
 
     if (data && !error) {
-      const rawDate = data.published_at || data.created_at || new Date().toISOString();
-      const { content: cleanContent, secondImageUrl, additionalImages, videoUrl, xPostUrl } = parseArticleMedia(data.content || '');
-
-      return {
-        id: data.id || data.slug,
-        title: data.title,
-        slug: data.slug,
-        category: data.category || 'General',
-        summary: data.summary || '',
-        content: cleanContent,
-        imageUrl: data.image_url || 'https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=800&q=80',
-        secondImageUrl,
-        additionalImages,
-        videoUrl,
-        xPostUrl,
-        createdAtRaw: rawDate,
-        publishedAt: formatTimeAgo(rawDate),
-        readTime: data.read_time || '3 min read',
-        author: 'West Bridge News',
-        authorAvatar: '/logo.png',
-        isTopStory: data.is_top_story || false,
-        isBreaking: data.is_breaking || false,
-        isTrending: data.is_trending || false,
-        views: data.views || 1,
-        likes: data.likes || 0,
-        commentsCount: data.comments_count || 0,
-        commentsList: data.comments_list || [],
-      };
+      return mapRowToArticle(data);
     }
   } catch (e) {
     console.error('getArticleBySlug exception:', e);
@@ -236,7 +216,6 @@ export async function getArticleBySlug(slug: string): Promise<Article | undefine
   return undefined;
 }
 
-// 3. Direct Live Supabase Insert & Save
 export async function saveArticleToSupabase(article: Article): Promise<{ success: boolean; error?: string }> {
   if (!supabase) return { success: false, error: 'Database connection unavailable' };
 
@@ -245,17 +224,14 @@ export async function saveArticleToSupabase(article: Article): Promise<{ success
       await supabase.from('articles').update({ is_top_story: false }).neq('slug', article.slug);
     }
 
-    const isoDate = article.createdAtRaw || new Date().toISOString();
-    const finalContent = serializeArticleMedia(article);
-
     const payload = {
       title: article.title,
       slug: article.slug,
       category: article.category,
       summary: article.summary,
-      content: finalContent,
+      content: serializeArticleMedia(article),
       image_url: article.imageUrl,
-      published_at: isoDate,
+      published_at: article.createdAtRaw || new Date().toISOString(),
       read_time: article.readTime,
       is_top_story: article.isTopStory || false,
       is_breaking: article.isBreaking || false,
@@ -266,18 +242,13 @@ export async function saveArticleToSupabase(article: Article): Promise<{ success
 
     const { data: existing } = await supabase.from('articles').select('id').eq('slug', article.slug).maybeSingle();
 
-    if (existing) {
-      const { error: updateErr } = await supabase.from('articles').update(payload).eq('slug', article.slug);
-      if (updateErr) {
-        console.error('Supabase update error:', updateErr);
-        return { success: false, error: updateErr.message };
-      }
-    } else {
-      const { error: insertErr } = await supabase.from('articles').insert([payload]);
-      if (insertErr) {
-        console.error('Supabase insert error:', insertErr);
-        return { success: false, error: insertErr.message };
-      }
+    const { error: dbErr } = existing
+      ? await supabase.from('articles').update(payload).eq('slug', article.slug)
+      : await supabase.from('articles').insert([payload]);
+
+    if (dbErr) {
+      console.error('Supabase save error:', dbErr);
+      return { success: false, error: dbErr.message };
     }
 
     return { success: true };
@@ -287,13 +258,15 @@ export async function saveArticleToSupabase(article: Article): Promise<{ success
   }
 }
 
-// 4. Direct Live Supabase Delete
-export async function deleteArticleFromSupabase(idOrSlug: string): Promise<boolean> {
+export async function deleteArticleFromSupabase(id: string, slug?: string): Promise<boolean> {
   if (!supabase) return false;
 
   try {
-    await supabase.from('articles').delete().eq('slug', idOrSlug);
-    await supabase.from('articles').delete().eq('id', idOrSlug);
+    if (slug) {
+      await supabase.from('articles').delete().eq('slug', slug);
+    } else {
+      await supabase.from('articles').delete().eq('id', id);
+    }
     return true;
   } catch (e) {
     console.error('Supabase delete exception:', e);
@@ -301,21 +274,18 @@ export async function deleteArticleFromSupabase(idOrSlug: string): Promise<boole
   }
 }
 
-// 5. Views Counter Increment
 export async function incrementArticleViews(slug: string): Promise<number> {
   if (!supabase) return 1;
   try {
     const { data } = await supabase.from('articles').select('views').eq('slug', slug).maybeSingle();
-    const currentViews = data?.views || 0;
-    const newViews = currentViews + 1;
+    const newViews = (data?.views || 0) + 1;
     await supabase.from('articles').update({ views: newViews }).eq('slug', slug);
     return newViews;
-  } catch (e) {
+  } catch {
     return 1;
   }
 }
 
-// 6. Direct Live Comments
 export async function fetchCommentsForArticle(slug: string): Promise<CommentItem[]> {
   if (!supabase) return [];
 
@@ -326,11 +296,11 @@ export async function fetchCommentsForArticle(slug: string): Promise<CommentItem
       .eq('slug', slug)
       .maybeSingle();
 
-    if (data && data.comments_list && Array.isArray(data.comments_list)) {
+    if (data && Array.isArray(data.comments_list)) {
       return data.comments_list;
     }
-  } catch (e) {
-    // Silent catch
+  } catch {
+    // Non-critical read; article props still provide initial comments
   }
 
   return [];
@@ -340,21 +310,24 @@ export async function saveCommentToSupabase(slug: string, comment: CommentItem):
   if (!supabase) return false;
 
   try {
-    const { data: art } = await supabase.from('articles').select('comments_list, comments_count').eq('slug', slug).maybeSingle();
+    const { data: art } = await supabase
+      .from('articles')
+      .select('comments_list, comments_count')
+      .eq('slug', slug)
+      .maybeSingle();
     const existingList = art?.comments_list || [];
     const newCount = (art?.comments_count || 0) + 1;
-    const newList = [comment, ...existingList];
 
     await supabase
       .from('articles')
       .update({
-        comments_list: newList,
+        comments_list: [comment, ...existingList],
         comments_count: newCount,
       })
       .eq('slug', slug);
 
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }

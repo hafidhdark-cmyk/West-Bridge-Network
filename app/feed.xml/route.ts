@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { fetchArticlesFromSupabase } from '@/lib/newsData';
+import { SITE_NAME, SITE_URL } from '@/lib/siteConfig';
 
 export async function GET() {
-  const siteUrl = 'https://westbridgenews.com';
   const articles = await fetchArticlesFromSupabase(50);
 
   const feedItemsXml = articles
@@ -11,7 +11,7 @@ export async function GET() {
         ? new Date(art.createdAtRaw).toUTCString()
         : new Date().toUTCString();
 
-      const articleUrl = `${siteUrl}/news/${art.slug}`;
+      const articleUrl = `${SITE_URL}/news/${art.slug}`;
 
       return `
     <item>
@@ -29,11 +29,11 @@ export async function GET() {
   const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>West Bridge News | Live News Feed</title>
-    <link>${siteUrl}</link>
+    <title>${SITE_NAME} | Live News Feed</title>
+    <link>${SITE_URL}</link>
     <description>Premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa.</description>
     <language>en-us</language>
-    <atom:link href="${siteUrl}/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
     ${feedItemsXml}
   </channel>
 </rss>`;

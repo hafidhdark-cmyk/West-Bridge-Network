@@ -5,6 +5,7 @@ import Image from 'next/image';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import AdBanner from '@/components/AdBanner';
 import { Article, CommentItem, incrementArticleViews, formatTimeAgo, fetchCommentsForArticle, saveCommentToSupabase } from '@/lib/newsData';
+import { OFFICIAL_WHATSAPP_LINK, OFFICIAL_X_URL } from '@/lib/siteConfig';
 import { 
   Heart, MessageSquare, Share2, Eye, Clock, Send, Check, UserCheck, ShieldCheck, 
   Camera, RotateCcw, ExternalLink, X, ChevronLeft, ChevronRight 
@@ -25,10 +26,9 @@ function WBNBadge({ className = '' }: { className?: string }) {
 
 interface ArticleClientActionsProps {
   article: Article;
-  officialWhatsAppLink: string;
 }
 
-export default function ArticleClientActions({ article, officialWhatsAppLink }: ArticleClientActionsProps) {
+export default function ArticleClientActions({ article }: ArticleClientActionsProps) {
   const [likesCount, setLikesCount] = useState<number>(article.likes);
   const [viewsCount, setViewsCount] = useState<number>(article.views);
   const [hasLiked, setHasLiked] = useState<boolean>(false);
@@ -38,33 +38,26 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [isMounted, setIsMounted] = useState<boolean>(false);
 
-  // Gallery Lightbox modal state
   const [selectedGalleryIndex, setSelectedGalleryIndex] = useState<number | null>(null);
-
-  // Video play-once state
   const [videoEnded, setVideoEnded] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-
   const hasIncrementedRef = useRef<boolean>(false);
 
-  const officialXUrl = article.xPostUrl || 'https://x.com/WestBridgeNet';
+  const officialXUrl = article.xPostUrl || OFFICIAL_X_URL;
 
   useEffect(() => {
     setIsMounted(true);
 
-    // Initial load of comments from article props
     if (article.commentsList && article.commentsList.length > 0) {
       setComments(article.commentsList);
     }
 
-    // Fetch latest global comments from Supabase
     fetchCommentsForArticle(article.slug).then((fetched) => {
       if (fetched && fetched.length > 0) {
         setComments(fetched);
       }
     });
 
-    // Increment view count EXACTLY ONCE per visit (No infinite loop)
     if (!hasIncrementedRef.current) {
       hasIncrementedRef.current = true;
       incrementArticleViews(article.slug).then((updatedViews) => {
@@ -74,7 +67,7 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
       });
     }
 
-    // Automatic Copyright Source Attribution when users copy article text
+    // Automatically append source attribution when readers copy substantial article text
     const handleCopyEvent = (e: ClipboardEvent) => {
       const selection = window.getSelection()?.toString();
       if (selection && selection.length > 40) {
@@ -205,9 +198,8 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
             <span className="text-[10px] font-bold mt-1">{copiedLink ? 'Copied!' : 'Share'}</span>
           </button>
 
-          {/* Join WhatsApp Group Chat Button */}
           <a
-            href={officialWhatsAppLink}
+            href={OFFICIAL_WHATSAPP_LINK}
             target="_blank"
             rel="noopener noreferrer"
             className="group flex flex-col items-center text-emerald-700 hover:text-emerald-800 transition-colors pt-2 border-t border-slate-100"
@@ -279,19 +271,15 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
           {paragraphs.map((paragraph, i) => (
             <React.Fragment key={i}>
               <p>{paragraph}</p>
-              {/* Insert Ad Box after the 2nd paragraph */}
               {i === 1 && (
                 <div className="my-6">
-                  <AdBanner slotType="article-inline" />
+                  <AdBanner />
                 </div>
               )}
             </React.Fragment>
           ))}
         </div>
 
-        {/* ================================================================ */}
-        {/* OPTIONAL IN PICTURES / STORY GALLERY (WITH CAPTIONS & LIGHTBOX)  */}
-        {/* ================================================================ */}
         {article.additionalImages && article.additionalImages.length > 0 && (
           <div className="my-8 pt-6 border-t border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
@@ -331,10 +319,7 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
           </div>
         )}
 
-        {/* ================================================================ */}
-        {/* OPTIONAL END-OF-ARTICLE VIDEO (STRICTLY OPTIONAL: ONLY IF ADDED)  */}
-        {/* CONSTRAINT: PLAYS ONCE, REPLAY ATTEMPT REDIRECTS TO OFFICIAL X   */}
-        {/* ================================================================ */}
+        {/* Play-once constraint: replay attempts redirect to official X post/profile */}
         {article.videoUrl && (
           <div className="my-8 p-4 sm:p-6 bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-xl space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -425,7 +410,7 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
           </div>
 
           <a
-            href={officialWhatsAppLink}
+            href={OFFICIAL_WHATSAPP_LINK}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow"
@@ -505,9 +490,6 @@ export default function ArticleClientActions({ article, officialWhatsAppLink }: 
         </section>
       </div>
 
-      {/* ================================================================ */}
-      {/* FULLSCREEN LIGHTBOX MODAL FOR GALLERY IMAGES                      */}
-      {/* ================================================================ */}
       {selectedGalleryIndex !== null && article.additionalImages && article.additionalImages[selectedGalleryIndex] && (
         <div
           className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8 animate-fade-in"

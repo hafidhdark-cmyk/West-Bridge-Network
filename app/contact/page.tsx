@@ -4,9 +4,8 @@ import React, { useState } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
+import { ADVERTISE_WHATSAPP_LINK, BUREAU_EMAIL } from '@/lib/siteConfig';
 import { Mail, MapPin, Send, HelpCircle, CheckCircle2 } from 'lucide-react';
-
-const ADVERTISE_WHATSAPP_LINK = "https://wa.me/2348140097546?text=Hello%20West%20Bridge%20News,%20I%20would%20like%20to%20inquire%20about%20advertising%20on%20WBN.";
 
 export default function ContactPage() {
   const [fullName, setFullName] = useState('');
@@ -21,8 +20,7 @@ export default function ContactPage() {
 
     setIsSubmitted(true);
 
-    // Open default mail client prepopulated with user message
-    const mailtoUrl = `mailto:westbridgenetwork@gmail.com?subject=${encodeURIComponent(
+    const mailtoUrl = `mailto:${BUREAU_EMAIL}?subject=${encodeURIComponent(
       subject || 'News Bureau Inquiry'
     )}&body=${encodeURIComponent(
       `Name: ${fullName}\nEmail: ${email}\n\nMessage:\n${message}`
@@ -69,10 +67,10 @@ export default function ContactPage() {
             <h3 className="font-bold text-wbn-navy text-base">News Bureau Email</h3>
             <p className="text-xs text-slate-500">For news tips, press releases, and editorial feedback:</p>
             <a
-              href="mailto:westbridgenetwork@gmail.com"
+              href={`mailto:${BUREAU_EMAIL}`}
               className="text-xs font-extrabold text-wbn-blue hover:underline block pt-1"
             >
-              westbridgenetwork@gmail.com
+              {BUREAU_EMAIL}
             </a>
           </div>
 
@@ -116,7 +114,7 @@ export default function ContactPage() {
               <CheckCircle2 className="w-6 h-6 flex-shrink-0" />
               <div>
                 <h4 className="font-extrabold text-sm">Message Sent Successfully!</h4>
-                <p className="text-xs text-emerald-100">Opening your email app to send directly to westbridgenetwork@gmail.com.</p>
+                <p className="text-xs text-emerald-100">Opening your email app to send directly to {BUREAU_EMAIL}.</p>
               </div>
             </div>
           )}

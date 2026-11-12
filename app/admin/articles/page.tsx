@@ -1,85 +1,46 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
-import { fetchArticlesFromSupabase, saveArticleToSupabase, deleteArticleFromSupabase, Article } from '@/lib/newsData';
-import { 
-  FileText, 
-  Search, 
-  Trash2, 
-  Eye, 
-  ExternalLink, 
-  PlusCircle, 
-  ArrowLeft, 
-  Loader2, 
+import AdminHeaderBar from '@/components/admin/AdminHeaderBar';
+import { useAdminArticles } from '@/lib/useAdminArticles';
+import { SITE_URL } from '@/lib/siteConfig';
+import {
+  FileText,
+  Search,
+  Trash2,
+  Eye,
+  ExternalLink,
+  PlusCircle,
+  Loader2,
   Star,
   Layers,
   Filter,
-  LogOut
 } from 'lucide-react';
 
 export default function AdminAllArticlesPage() {
-  const [articles, setArticles] = useState<Article[]>([]);
+  const {
+    articles,
+    isLoading,
+    deletingId,
+    toggleTopStory,
+    deleteArticle,
+    logout,
+  } = useAdminArticles(500);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [isLoading, setIsLoading] = useState(true);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  const loadArticles = async () => {
-    setIsLoading(true);
-    try {
-      // Fetch entire archive (up to 500 articles)
-      const data = await fetchArticlesFromSupabase(500);
-      setArticles(data || []);
-    } catch (err) {
-      console.error('Error fetching all articles:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadArticles();
-  }, []);
-
-  const handleToggleTopStory = async (art: Article) => {
-    const updated = { ...art, isTopStory: !art.isTopStory };
-    setArticles((prev) => prev.map((a) => (a.slug === art.slug ? updated : a)));
-    await saveArticleToSupabase(updated);
-    await loadArticles();
-  };
-
-  const handleDelete = async (id: string, slug: string) => {
-    if (!confirm('Are you sure you want to delete this news article?')) return;
-    setDeletingId(id);
-    setArticles((prev) => prev.filter((a) => a.id !== id && a.slug !== slug));
-    await deleteArticleFromSupabase(id);
-    await loadArticles();
-    setDeletingId(null);
-  };
-
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/admin/logout', { method: 'POST' });
-    } catch (e) {
-      // Ignore network errors on logout
-    }
-    router.push('/admin/login');
-    router.refresh();
-  };
 
   const categories = ['All', ...Array.from(new Set(articles.map((a) => a.category).filter(Boolean)))];
 
   const filteredArticles = articles.filter((art) => {
-    const matchesCategory = selectedCategory === 'All' || art.category.toLowerCase() === selectedCategory.toLowerCase();
+    const matchesCategory =
+      selectedCategory === 'All' || art.category.toLowerCase() === selectedCategory.toLowerCase();
     const query = searchQuery.toLowerCase().trim();
-    const matchesSearch = !query || 
-      art.title.toLowerCase().includes(query) || 
+    const matchesSearch =
+      !query ||
+      art.title.toLowerCase().includes(query) ||
       art.summary.toLowerCase().includes(query);
     return matchesCategory && matchesSearch;
   });
@@ -91,46 +52,20 @@ export default function AdminAllArticlesPage() {
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Header Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-wbn-navy text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-slate-800">
-          <div className="space-y-1">
-            <span className="text-xs text-wbn-cobalt uppercase font-extrabold tracking-wider flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-blue-400" />
-              <span>Newsroom Content Archive</span>
-            </span>
-            <h1 className="text-2xl sm:text-4xl font-black font-editorial-heading">All Published News</h1>
-            <p className="text-slate-300 text-xs sm:text-sm">
-              Manage, search, review metrics, and moderate all live articles across West Bridge News.
-            </p>
-          </div>
+        <AdminHeaderBar
+          eyebrowIcon={<Layers className="w-4 h-4 text-blue-400" />}
+          eyebrowText="Newsroom Content Archive"
+          title="All Published News"
+          subtitle="Manage, search, review metrics, and moderate all live articles across West Bridge News."
+          primaryAction={{
+            href: '/admin',
+            label: '+ Create New Article',
+            icon: <PlusCircle className="w-4 h-4" />,
+          }}
+          liveSiteLabel="Live Site"
+          onLogout={logout}
+        />
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="bg-wbn-blue hover:bg-blue-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition-all shadow flex items-center gap-2"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>+ Create New Article</span>
-            </Link>
-            <a
-              href="https://westbridgenews.com"
-              className="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl border border-slate-700 transition-colors flex items-center gap-1.5"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Live Site</span>
-            </a>
-            <button
-              onClick={handleLogout}
-              className="bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 font-bold text-xs px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-1.5"
-              title="Log Out of Admin Studio"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Log Out</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Metrics Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-blue-50 text-wbn-blue flex items-center justify-center font-black">
@@ -165,7 +100,6 @@ export default function AdminAllArticlesPage() {
           </div>
         </div>
 
-        {/* Search & Category Filter Toolbar */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <div className="relative flex-1 w-full">
@@ -196,7 +130,6 @@ export default function AdminAllArticlesPage() {
           </div>
         </div>
 
-        {/* Articles Table / List */}
         <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs">
           {isLoading ? (
             <div className="py-20 text-center space-y-3">
@@ -207,7 +140,10 @@ export default function AdminAllArticlesPage() {
             <div className="py-16 text-center space-y-2">
               <p className="text-sm text-slate-500 font-semibold">No articles match your search criteria.</p>
               <button
-                onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('All');
+                }}
                 className="text-xs text-wbn-blue font-bold hover:underline"
               >
                 Reset Filters
@@ -216,7 +152,10 @@ export default function AdminAllArticlesPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {filteredArticles.map((art) => (
-                <div key={art.id} className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors">
+                <div
+                  key={art.id}
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
+                >
                   <div className="flex items-center gap-4 flex-1">
                     {art.imageUrl && (
                       <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
@@ -233,12 +172,10 @@ export default function AdminAllArticlesPage() {
                             ★ Top Story
                           </span>
                         )}
-                        <span className="text-[11px] text-slate-400 font-medium">
-                          {art.publishedAt}
-                        </span>
+                        <span className="text-[11px] text-slate-400 font-medium">{art.publishedAt}</span>
                       </div>
                       <a
-                        href={`https://westbridgenews.com/news/${art.slug}`}
+                        href={`${SITE_URL}/news/${art.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-bold text-sm text-wbn-navy hover:text-wbn-blue transition-colors line-clamp-1"
@@ -255,10 +192,9 @@ export default function AdminAllArticlesPage() {
                     </div>
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-2 w-full sm:w-auto justify-end border-t sm:border-t-0 pt-2 sm:pt-0">
                     <button
-                      onClick={() => handleToggleTopStory(art)}
+                      onClick={() => toggleTopStory(art)}
                       className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-colors ${
                         art.isTopStory
                           ? 'bg-amber-100 text-amber-800 border-amber-300'
@@ -269,7 +205,7 @@ export default function AdminAllArticlesPage() {
                     </button>
 
                     <a
-                      href={`https://westbridgenews.com/news/${art.slug}`}
+                      href={`${SITE_URL}/news/${art.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-2 text-slate-400 hover:text-wbn-blue hover:bg-blue-50 rounded-xl transition-colors"
@@ -279,7 +215,9 @@ export default function AdminAllArticlesPage() {
                     </a>
 
                     <button
-                      onClick={() => handleDelete(art.id, art.slug)}
+                      onClick={() =>
+                        deleteArticle(art.id, art.slug, 'Are you sure you want to delete this news article?')
+                      }
                       disabled={deletingId === art.id}
                       className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                       title="Delete Article"

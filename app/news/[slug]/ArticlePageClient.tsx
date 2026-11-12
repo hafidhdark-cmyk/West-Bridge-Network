@@ -9,8 +9,6 @@ import ArticleClientActions from './ArticleClientActions';
 import { getArticleBySlug, Article } from '@/lib/newsData';
 import { ChevronRight, FileX } from 'lucide-react';
 
-const OFFICIAL_WHATSAPP_LINK = "https://chat.whatsapp.com/FSqZA2tOXbv0luyOPa7iKD?s=cl&p=a&ilr=4";
-
 interface ArticlePageClientProps {
   slug: string;
   initialArticle?: Article;
@@ -85,12 +83,10 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 relative">
-          {/* Article Interactive Client Component */}
-          <ArticleClientActions article={article} officialWhatsAppLink={OFFICIAL_WHATSAPP_LINK} />
+          <ArticleClientActions article={article} />
 
-          {/* Right Sidebar */}
           <aside className="lg:col-span-3 space-y-6">
-            <AdBanner slotType="sidebar" />
+            <AdBanner />
           </aside>
         </div>
       </main>

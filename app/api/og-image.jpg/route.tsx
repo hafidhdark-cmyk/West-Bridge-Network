@@ -3,24 +3,35 @@ import sharp, { OverlayOptions } from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import { getArticleBySlug } from '@/lib/newsData';
+import { SITE_URL } from '@/lib/siteConfig';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-/**
- * Safely decodes base64 data strings or fetches remote HTTP/HTTPS images into a Buffer.
- */
+// WhatsApp crawlers silently drop preview cards if the image exceeds ~300KB or stalls past ~4s.
+const MAX_WHATSAPP_BYTES = 280 * 1024;
+const REMOTE_FETCH_TIMEOUT_MS = 4000;
+
+function jpegResponse(buffer: Buffer): NextResponse {
+  return new NextResponse(new Uint8Array(buffer), {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': buffer.length.toString(),
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  });
+}
+
 async function getImageBuffer(source: string): Promise<Buffer | null> {
   if (!source) return null;
   const trimmed = source.trim();
 
-  // 1. Base64 data string (e.g. data:image/jpeg;base64,...)
   if (trimmed.startsWith('data:image')) {
     const base64Index = trimmed.indexOf('base64,');
     if (base64Index !== -1) {
       try {
-        const base64Data = trimmed.slice(base64Index + 7);
-        return Buffer.from(base64Data, 'base64');
+        return Buffer.from(trimmed.slice(base64Index + 7), 'base64');
       } catch (err) {
         console.error('Failed to parse base64 image data:', err);
       }
@@ -28,11 +39,10 @@ async function getImageBuffer(source: string): Promise<Buffer | null> {
     return null;
   }
 
-  // 2. Remote HTTP/HTTPS image URL
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), REMOTE_FETCH_TIMEOUT_MS);
       const res = await fetch(trimmed, {
         signal: controller.signal,
         cache: 'no-store',
@@ -40,8 +50,7 @@ async function getImageBuffer(source: string): Promise<Buffer | null> {
       clearTimeout(timeoutId);
 
       if (res.ok) {
-        const arrayBuf = await res.arrayBuffer();
-        return Buffer.from(arrayBuf);
+        return Buffer.from(await res.arrayBuffer());
       }
     } catch (err) {
       console.error('Failed to fetch remote image for OG:', trimmed.slice(0, 80), err);
@@ -54,7 +63,7 @@ async function getImageBuffer(source: string): Promise<Buffer | null> {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get('slug');
-  const fallbackLogo = 'https://westbridgenews.com/logo.png';
+  const fallbackLogo = `${SITE_URL}/logo.png`;
 
   if (!slug) {
     return NextResponse.redirect(fallbackLogo);
@@ -65,11 +74,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(fallbackLogo);
   }
 
-  // =========================================================================
-  // 1. DUAL-PHOTO PREVIEW (WHATSAPP, FACEBOOK, TWITTER)
-  // When an article has two primary images, composite side-by-side (1200x630)
-  // Guaranteed < 150KB JPEG so WhatsApp NEVER drops or hides the preview!
-  // =========================================================================
   if (article.secondImageUrl) {
     try {
       const [buf1, buf2] = await Promise.all([
@@ -78,14 +82,9 @@ export async function GET(request: NextRequest) {
       ]);
 
       if (buf1 && buf2) {
-        // Resize both images into 598x630 panels with cover fit
         const [leftResized, rightResized] = await Promise.all([
-          sharp(buf1)
-            .resize(598, 630, { fit: 'cover', position: 'center' })
-            .toBuffer(),
-          sharp(buf2)
-            .resize(598, 630, { fit: 'cover', position: 'center' })
-            .toBuffer(),
+          sharp(buf1).resize(598, 630, { fit: 'cover', position: 'center' }).toBuffer(),
+          sharp(buf2).resize(598, 630, { fit: 'cover', position: 'center' }).toBuffer(),
         ]);
 
         const compositeLayers: OverlayOptions[] = [
@@ -93,7 +92,6 @@ export async function GET(request: NextRequest) {
           { input: rightResized, top: 0, left: 602 },
         ];
 
-        // Overlay the official blue WBN logo badge in bottom-right corner
         const logoPath = path.join(process.cwd(), 'public', 'logo.png');
         if (fs.existsSync(logoPath)) {
           try {
@@ -103,15 +101,14 @@ export async function GET(request: NextRequest) {
 
             compositeLayers.push({
               input: logoBuffer,
-              top: 630 - 90 - 24, // 516
-              left: 1200 - 90 - 24, // 1086
+              top: 630 - 90 - 24,
+              left: 1200 - 90 - 24,
             });
           } catch (logoErr) {
             console.error('Failed to overlay logo on dual OG image:', logoErr);
           }
         }
 
-        // Composite onto 1200x630 canvas with 4px divider
         const dualJpeg = await sharp({
           create: {
             width: 1200,
@@ -124,56 +121,28 @@ export async function GET(request: NextRequest) {
           .jpeg({ quality: 80, progressive: true })
           .toBuffer();
 
-        return new NextResponse(new Uint8Array(dualJpeg), {
-          status: 200,
-          headers: {
-            'Content-Type': 'image/jpeg',
-            'Content-Length': dualJpeg.length.toString(),
-            'Cache-Control': 'public, max-age=31536000, immutable',
-          },
-        });
+        return jpegResponse(dualJpeg);
       }
     } catch (dualErr) {
       console.error('Dual image composition error:', dualErr);
-      // Fallback seamlessly to single image processing below
     }
   }
 
-  // =========================================================================
-  // 2. SINGLE PHOTO PREVIEW (WHATSAPP, FACEBOOK, TWITTER)
-  // Ensure the single image is valid JPEG and under WhatsApp's 300KB limit
-  // =========================================================================
   const singleBuf = await getImageBuffer(article.imageUrl);
   if (singleBuf) {
     try {
-      let outputBuf = singleBuf;
+      const outputBuf =
+        singleBuf.length > MAX_WHATSAPP_BYTES
+          ? await sharp(singleBuf)
+              .resize(1200, 630, { fit: 'cover', position: 'center' })
+              .jpeg({ quality: 80, progressive: true })
+              .toBuffer()
+          : singleBuf;
 
-      // If larger than 280KB, resize & compress with sharp to prevent WhatsApp drop
-      if (singleBuf.length > 280 * 1024) {
-        outputBuf = await sharp(singleBuf)
-          .resize(1200, 630, { fit: 'cover', position: 'center' })
-          .jpeg({ quality: 80, progressive: true })
-          .toBuffer();
-      }
-
-      return new NextResponse(new Uint8Array(outputBuf), {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/jpeg',
-          'Content-Length': outputBuf.length.toString(),
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
+      return jpegResponse(outputBuf);
     } catch (singleErr) {
       console.error('Single image optimization error:', singleErr);
-      return new NextResponse(new Uint8Array(singleBuf), {
-        status: 200,
-        headers: {
-          'Content-Type': 'image/jpeg',
-          'Content-Length': singleBuf.length.toString(),
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
+      return jpegResponse(singleBuf);
     }
   }
 

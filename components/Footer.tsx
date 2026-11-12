@@ -4,11 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
-import { CATEGORIES } from '@/components/Header';
+import { CATEGORIES } from '@/lib/categories';
+import { ADVERTISE_WHATSAPP_LINK, OFFICIAL_WHATSAPP_LINK } from '@/lib/siteConfig';
 import { ShieldCheck, HelpCircle, Info, Scale } from 'lucide-react';
-
-const OFFICIAL_WHATSAPP_LINK = "https://chat.whatsapp.com/FSqZA2tOXbv0luyOPa7iKD?s=cl&p=a&ilr=4";
-const ADVERTISE_WHATSAPP_LINK = "https://wa.me/2348140097546?text=Hello%20West%20Bridge%20News,%20I%20would%20like%20to%20inquire%20about%20advertising%20on%20WBN.";
 
 interface FooterProps {
   onSelectCategory?: (category: string) => void;

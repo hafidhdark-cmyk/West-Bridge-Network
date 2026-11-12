@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { BUREAU_EMAIL, SITE_URL } from '@/lib/siteConfig';
 import { Shield, Lock, Eye, CheckCircle2 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -95,8 +96,8 @@ export default function PrivacyPage() {
             </p>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-wbn-navy text-xs">
               West Bridge News Privacy Desk<br />
-              Email: <a href="mailto:westbridgenetwork@gmail.com" className="text-wbn-blue underline">westbridgenetwork@gmail.com</a><br />
-              Website: <a href="https://westbridgenews.com" className="text-wbn-blue underline">https://westbridgenews.com</a>
+              Email: <a href={`mailto:${BUREAU_EMAIL}`} className="text-wbn-blue underline">{BUREAU_EMAIL}</a><br />
+              Website: <a href={SITE_URL} className="text-wbn-blue underline">{SITE_URL}</a>
             </div>
           </section>
         </div>

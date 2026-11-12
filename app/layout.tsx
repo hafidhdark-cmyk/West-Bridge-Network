@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import {
+  ADSENSE_CLIENT_ID,
+  OFFICIAL_WHATSAPP_LINK,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/siteConfig';
 
 export const viewport: Viewport = {
   themeColor: '#0F172A',
@@ -9,10 +15,10 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://westbridgenews.com'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'West Bridge News | Journalistic Integrity & Speed',
-    template: '%s | West Bridge News',
+    default: `${SITE_NAME} | Journalistic Integrity & Speed`,
+    template: `%s | ${SITE_NAME}`,
   },
   description:
     'West Bridge News (WBN) is a premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa and global news.',
@@ -30,11 +36,11 @@ export const metadata: Metadata = {
     'Security',
     'Lifestyle',
   ],
-  authors: [{ name: 'West Bridge News Editorial Bureau' }],
-  creator: 'West Bridge News',
-  publisher: 'West Bridge News',
+  authors: [{ name: `${SITE_NAME} Editorial Bureau` }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   other: {
-    'google-adsense-account': 'ca-pub-2586916860240984',
+    'google-adsense-account': ADSENSE_CLIENT_ID,
   },
   verification: {
     google: '8H9PnX15pMnyrklgt50-6imvO_AzOTI2A_q56z7hnMU',
@@ -53,26 +59,26 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://westbridgenews.com',
-    siteName: 'West Bridge News',
-    title: 'West Bridge News | Journalistic Integrity & Speed',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} | Journalistic Integrity & Speed`,
     description:
       'Premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa.',
     images: [
       {
-        url: 'https://westbridgenews.com/logo.png',
+        url: `${SITE_URL}/logo.png`,
         width: 800,
         height: 800,
-        alt: 'West Bridge News Logo',
+        alt: `${SITE_NAME} Logo`,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'West Bridge News | Journalistic Integrity & Speed',
+    title: `${SITE_NAME} | Journalistic Integrity & Speed`,
     description:
       'Premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa.',
-    images: ['https://westbridgenews.com/logo.png'],
+    images: [`${SITE_URL}/logo.png`],
   },
   icons: {
     icon: [
@@ -92,35 +98,33 @@ export default function RootLayout({
   const jsonLdOrg = {
     '@context': 'https://schema.org',
     '@type': 'NewsMediaOrganization',
-    'name': 'West Bridge News',
-    'url': 'https://westbridgenews.com',
-    'logo': 'https://westbridgenews.com/logo.png',
-    'sameAs': [
-      'https://chat.whatsapp.com/FSqZA2tOXbv0luyOPa7iKD?s=cl&p=a&ilr=4'
-    ],
-    'publishingPrinciples': 'https://westbridgenews.com/#editorial-policy'
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    sameAs: [OFFICIAL_WHATSAPP_LINK],
+    publishingPrinciples: `${SITE_URL}/#editorial-policy`,
   };
 
   const jsonLdWebSite = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    'name': 'West Bridge News',
-    'url': 'https://westbridgenews.com',
-    'potentialAction': {
+    name: SITE_NAME,
+    url: SITE_URL,
+    potentialAction: {
       '@type': 'SearchAction',
-      'target': 'https://westbridgenews.com/?q={search_term_string}',
-      'query-input': 'required name=search_term_string'
-    }
+      target: `${SITE_URL}/?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
   };
 
   return (
     <html lang="en">
       <head>
         <meta name="google-site-verification" content="8H9PnX15pMnyrklgt50-6imvO_AzOTI2A_q56z7hnMU" />
-        <meta name="google-adsense-account" content="ca-pub-2586916860240984" />
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
         <script
           async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2586916860240984"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
           crossOrigin="anonymous"
         />
         <link rel="icon" href="/favicon.ico" sizes="any" />

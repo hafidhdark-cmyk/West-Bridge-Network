@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import ArticlePageClient from './ArticlePageClient';
 import { getArticleBySlug } from '@/lib/newsData';
+import { SITE_NAME, SITE_URL } from '@/lib/siteConfig';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -13,19 +14,16 @@ interface ArticleDetailPageProps {
 }
 
 export async function generateMetadata({ params }: ArticleDetailPageProps): Promise<Metadata> {
-  const siteUrl = 'https://westbridgenews.com';
   const slug = params?.slug || '';
   const article = await getArticleBySlug(slug);
 
-  const pageTitle = article ? `${article.title} | West Bridge News` : 'West Bridge News | Journalistic Integrity & Speed';
+  const pageTitle = article ? `${article.title} | ${SITE_NAME}` : `${SITE_NAME} | Journalistic Integrity & Speed`;
   const pageDescription = article?.summary || 'Read top journalistic reports, breaking news, and investigative coverage across West Africa on West Bridge News.';
-  const canonicalUrl = `${siteUrl}/news/${slug}`;
-
-  // Dedicated og-image.jpg binary JPEG endpoint for WhatsApp, Facebook, and Twitter link preview cards
-  const ogImageUrl = `${siteUrl}/api/og-image.jpg?slug=${slug}`;
+  const canonicalUrl = `${SITE_URL}/news/${slug}`;
+  const ogImageUrl = `${SITE_URL}/api/og-image.jpg?slug=${slug}`;
 
   return {
-    metadataBase: new URL(siteUrl),
+    metadataBase: new URL(SITE_URL),
     title: pageTitle,
     description: pageDescription,
     alternates: {
@@ -67,7 +65,6 @@ export async function generateMetadata({ params }: ArticleDetailPageProps): Prom
 
 export default async function ArticleDetailPage({ params }: ArticleDetailPageProps) {
   const slug = params?.slug;
-  const siteUrl = 'https://westbridgenews.com';
   const initialArticle = await getArticleBySlug(slug);
 
   const jsonLdArticle = initialArticle
@@ -76,32 +73,32 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
         '@type': 'NewsArticle',
         headline: initialArticle.title,
         description: initialArticle.summary,
-        image: [initialArticle.imageUrl || `${siteUrl}/logo.png`],
+        image: [initialArticle.imageUrl || `${SITE_URL}/logo.png`],
         datePublished: initialArticle.createdAtRaw || new Date().toISOString(),
         dateModified: initialArticle.createdAtRaw || new Date().toISOString(),
         copyrightYear: 2026,
         copyrightNotice: '© 2026 West Bridge News (WBN). All Rights Reserved.',
         copyrightHolder: {
           '@type': 'Organization',
-          name: 'West Bridge News',
-          url: siteUrl,
+          name: SITE_NAME,
+          url: SITE_URL,
         },
         author: {
           '@type': 'Organization',
-          name: 'West Bridge News',
-          url: siteUrl,
+          name: SITE_NAME,
+          url: SITE_URL,
         },
         publisher: {
           '@type': 'Organization',
-          name: 'West Bridge News',
+          name: SITE_NAME,
           logo: {
             '@type': 'ImageObject',
-            url: `${siteUrl}/logo.png`,
+            url: `${SITE_URL}/logo.png`,
           },
         },
         'mainEntityOfPage': {
           '@type': 'WebPage',
-          '@id': `${siteUrl}/news/${initialArticle.slug}`,
+          '@id': `${SITE_URL}/news/${initialArticle.slug}`,
         },
       }
     : null;

@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { BUREAU_EMAIL } from '@/lib/siteConfig';
 import { FileText, AlertCircle, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -89,7 +90,7 @@ export default function TermsPage() {
             </p>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-wbn-navy text-xs">
               West Bridge News Legal Desk<br />
-              Email: <a href="mailto:westbridgenetwork@gmail.com" className="text-wbn-blue underline">westbridgenetwork@gmail.com</a>
+              Email: <a href={`mailto:${BUREAU_EMAIL}`} className="text-wbn-blue underline">{BUREAU_EMAIL}</a>
             </div>
           </section>
         </div>

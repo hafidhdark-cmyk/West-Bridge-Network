@@ -8,17 +8,15 @@ import AdBanner from '@/components/AdBanner';
 import Footer from '@/components/Footer';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { fetchArticlesFromSupabase, Article } from '@/lib/newsData';
+import { OFFICIAL_WHATSAPP_LINK } from '@/lib/siteConfig';
 import { 
   Clock, 
   Eye, 
   Zap, 
   ChevronRight, 
   ArrowUpRight,
-  Sparkles,
-  Loader2
+  Sparkles
 } from 'lucide-react';
-
-const OFFICIAL_WHATSAPP_LINK = "https://chat.whatsapp.com/FSqZA2tOXbv0luyOPa7iKD?s=cl&p=a&ilr=4";
 
 export default function HomePage() {
   const [articles, setArticles] = useState<Article[]>([]);
@@ -277,8 +275,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Native Ad Placement */}
-              <AdBanner slotType="inline" />
+              <AdBanner />
             </div>
           </section>
         )}
@@ -425,8 +422,7 @@ export default function HomePage() {
               </a>
             </div>
 
-            {/* Sidebar Ad Placement */}
-            <AdBanner slotType="sidebar" />
+            <AdBanner />
           </aside>
         </section>
       </main>

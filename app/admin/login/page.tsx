@@ -3,10 +3,8 @@
 import React, { useState, Suspense } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { 
-  Lock, Mail, KeyRound, ArrowLeft, Loader2, AlertCircle, 
-  Eye, EyeOff 
-} from 'lucide-react';
+import { Lock, Mail, KeyRound, ArrowLeft, Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { SITE_URL } from '@/lib/siteConfig';
 
 function LoginForm() {
   const router = useRouter();
@@ -57,7 +55,7 @@ function LoginForm() {
       <div className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-10 md:p-14 lg:p-16 bg-slate-950 relative z-10 border-r border-slate-900/80">
         {/* Top Header / Branding */}
         <div>
-          <a href="https://westbridgenews.com" className="inline-flex items-center gap-2 group">
+          <a href={SITE_URL} className="inline-flex items-center gap-2 group">
             <div className="relative w-9 h-9">
               <Image src="/logo.png" alt="West Bridge News" fill className="object-contain" priority />
             </div>
@@ -156,10 +154,9 @@ function LoginForm() {
           </form>
         </div>
 
-        {/* Footer Navigation */}
         <div className="pt-4 border-t border-slate-900 text-center sm:text-left">
           <a
-            href="https://westbridgenews.com"
+            href={SITE_URL}
             className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
