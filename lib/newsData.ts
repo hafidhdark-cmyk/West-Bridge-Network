@@ -188,6 +188,65 @@ export async function fetchArticlesFromSupabase(limitCount = 20): Promise<Articl
   }
 }
 
+// Omits heavy `content` and base64 `image_url` payloads so large admin archives never hit Postgres statement timeouts
+export async function fetchAdminArticleSummariesFromSupabase(limitCount = 500): Promise<Article[]> {
+  if (!supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from('articles')
+      .select(
+        'id, title, slug, category, summary, published_at, created_at, read_time, is_top_story, is_breaking, views, likes, comments_count'
+      )
+      .order('published_at', { ascending: false })
+      .limit(limitCount);
+
+    if (error || !data) {
+      console.error('Supabase admin summary fetch error:', error);
+      return [];
+    }
+
+    return data
+      .map((item: any) =>
+        mapRowToArticle({
+          ...item,
+          content: '',
+          image_url: '',
+        })
+      )
+      .map((art) => ({ ...art, imageUrl: '' }))
+      .sort((a, b) => {
+        const da = new Date(a.createdAtRaw || a.publishedAt).getTime();
+        const db = new Date(b.createdAtRaw || b.publishedAt).getTime();
+        return db - da;
+      });
+  } catch (e) {
+    console.error('Supabase admin summary exception:', e);
+    return [];
+  }
+}
+
+export async function toggleTopStoryInSupabase(slug: string, makeTopStory: boolean): Promise<boolean> {
+  if (!supabase || !slug) return false;
+  try {
+    if (makeTopStory) {
+      await supabase.from('articles').update({ is_top_story: false }).neq('slug', slug);
+    }
+    const { error } = await supabase
+      .from('articles')
+      .update({ is_top_story: makeTopStory })
+      .eq('slug', slug);
+    if (error) {
+      console.error('Error toggling top story:', error);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.error('toggleTopStoryInSupabase exception:', e);
+    return false;
+  }
+}
+
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
   if (!slug || !supabase) return undefined;
   const decodedSlug = decodeURIComponent(slug).trim().toLowerCase();

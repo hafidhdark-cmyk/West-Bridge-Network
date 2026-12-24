@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import {
   Article,
   fetchArticlesFromSupabase,
-  saveArticleToSupabase,
+  fetchAdminArticleSummariesFromSupabase,
+  toggleTopStoryInSupabase,
   deleteArticleFromSupabase,
 } from './newsData';
 
-export function useAdminArticles(limit = 20) {
+export function useAdminArticles(limit = 20, summaryOnly = false) {
   const router = useRouter();
   const [articles, setArticles] = useState<Article[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -18,23 +19,30 @@ export function useAdminArticles(limit = 20) {
   const loadArticles = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = await fetchArticlesFromSupabase(limit);
+      const data = summaryOnly
+        ? await fetchAdminArticleSummariesFromSupabase(limit)
+        : await fetchArticlesFromSupabase(limit);
       setArticles(data || []);
     } catch (err) {
       console.error('Error fetching admin articles:', err);
     } finally {
       setIsLoading(false);
     }
-  }, [limit]);
+  }, [limit, summaryOnly]);
 
   useEffect(() => {
     loadArticles();
   }, [loadArticles]);
 
   const toggleTopStory = async (art: Article) => {
-    const updated = { ...art, isTopStory: !art.isTopStory };
-    setArticles((prev) => prev.map((a) => (a.slug === art.slug ? updated : a)));
-    await saveArticleToSupabase(updated);
+    const makeTop = !art.isTopStory;
+    setArticles((prev) =>
+      prev.map((a) => ({
+        ...a,
+        isTopStory: a.slug === art.slug ? makeTop : makeTop ? false : a.isTopStory,
+      }))
+    );
+    await toggleTopStoryInSupabase(art.slug, makeTop);
     await loadArticles();
   };
 

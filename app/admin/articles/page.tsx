@@ -27,7 +27,7 @@ export default function AdminAllArticlesPage() {
     toggleTopStory,
     deleteArticle,
     logout,
-  } = useAdminArticles(500);
+  } = useAdminArticles(500, true);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
