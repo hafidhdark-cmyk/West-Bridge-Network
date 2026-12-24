@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import BreakingTicker from '@/components/BreakingTicker';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { CATEGORIES } from '@/lib/categories';
-import { OFFICIAL_WHATSAPP_LINK } from '@/lib/siteConfig';
+import { OFFICIAL_WHATSAPP_LINK, SITE_URL } from '@/lib/siteConfig';
 import { Article } from '@/lib/newsData';
 import { Search, Menu, X, ArrowUpRight } from 'lucide-react';
 
@@ -17,6 +17,7 @@ interface HeaderProps {
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   articles?: Article[];
+  isAdminView?: boolean;
 }
 
 export default function Header({
@@ -25,10 +26,12 @@ export default function Header({
   searchQuery = '',
   onSearchChange,
   articles = [],
+  isAdminView = false,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
   const [editionDate, setEditionDate] = useState('');
+  const [isAdminSubdomain, setIsAdminSubdomain] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -40,9 +43,14 @@ export default function Header({
         year: 'numeric',
       })
     );
+    if (typeof window !== 'undefined' && window.location.hostname.startsWith('admin.')) {
+      setIsAdminSubdomain(true);
+    }
   }, []);
 
-  const isMainHomepage = pathname === '/';
+  const isAdminContext = isAdminView || isAdminSubdomain || pathname.startsWith('/admin');
+  const isMainHomepage = pathname === '/' && !isAdminContext;
+  const frontPageHref = isAdminSubdomain ? SITE_URL : '/';
   const visibleCategories = CATEGORIES.filter((cat) => !cat.hidden);
 
   const handleCategoryClick = (categoryName: string) => {
@@ -93,6 +101,13 @@ export default function Header({
                   <span>Search Archive</span>
                 </button>
               )
+            ) : isAdminSubdomain ? (
+              <a
+                href={SITE_URL}
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-[#1D4ED8] transition-colors"
+              >
+                <span>← Front Page</span>
+              </a>
             ) : (
               <Link
                 href="/"
@@ -105,25 +120,47 @@ export default function Header({
 
           {/* Center: Iconic Brand Masthead */}
           <div className="col-span-6 flex justify-center">
-            <Link href="/" className="group inline-flex items-center gap-3.5">
-              <div className="relative w-12 h-10 flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
-                <Image
-                  src="/logo.png"
-                  alt="West Bridge News Logo"
-                  fill
-                  className="object-contain"
-                  priority
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-bold text-[28px] text-[#0B1120] font-editorial-heading leading-none tracking-[-0.02em]">
-                  West Bridge News
-                </span>
-                <span className="text-[9px] font-bold uppercase tracking-[0.26em] text-stone-500 mt-1">
-                  Journalistic Integrity &amp; Speed
-                </span>
-              </div>
-            </Link>
+            {isAdminSubdomain ? (
+              <a href={SITE_URL} className="group inline-flex items-center gap-3.5">
+                <div className="relative w-12 h-10 flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
+                  <Image
+                    src="/logo.png"
+                    alt="West Bridge News Logo"
+                    fill
+                    className="object-contain"
+                    priority
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-bold text-[28px] text-[#0B1120] font-editorial-heading leading-none tracking-[-0.02em]">
+                    West Bridge News
+                  </span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.26em] text-stone-500 mt-1">
+                    Journalistic Integrity &amp; Speed
+                  </span>
+                </div>
+              </a>
+            ) : (
+              <Link href={frontPageHref} className="group inline-flex items-center gap-3.5">
+                <div className="relative w-12 h-10 flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
+                  <Image
+                    src="/logo.png"
+                    alt="West Bridge News Logo"
+                    fill
+                    className="object-contain"
+                    priority
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-bold text-[28px] text-[#0B1120] font-editorial-heading leading-none tracking-[-0.02em]">
+                    West Bridge News
+                  </span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.26em] text-stone-500 mt-1">
+                    Journalistic Integrity &amp; Speed
+                  </span>
+                </div>
+              </Link>
+            )}
           </div>
 
           {/* Right: Editorial CTA */}
@@ -143,25 +180,47 @@ export default function Header({
 
         {/* Mobile & Tablet Compact Masthead */}
         <div className="flex lg:hidden items-center justify-between h-14">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="relative w-10 h-8 flex-shrink-0">
-              <Image
-                src="/logo.png"
-                alt="West Bridge News Logo"
-                fill
-                className="object-contain"
-                priority
-              />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-lg text-[#0B1120] font-editorial-heading leading-none tracking-tight truncate">
-                West Bridge News
-              </span>
-              <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8] mt-0.5">
-                West Africa Bureau
-              </span>
-            </div>
-          </Link>
+          {isAdminSubdomain ? (
+            <a href={SITE_URL} className="flex items-center gap-2.5 min-w-0">
+              <div className="relative w-10 h-8 flex-shrink-0">
+                <Image
+                  src="/logo.png"
+                  alt="West Bridge News Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-lg text-[#0B1120] font-editorial-heading leading-none tracking-tight truncate">
+                  West Bridge News
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8] mt-0.5">
+                  West Africa Bureau
+                </span>
+              </div>
+            </a>
+          ) : (
+            <Link href={frontPageHref} className="flex items-center gap-2.5 min-w-0">
+              <div className="relative w-10 h-8 flex-shrink-0">
+                <Image
+                  src="/logo.png"
+                  alt="West Bridge News Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-lg text-[#0B1120] font-editorial-heading leading-none tracking-tight truncate">
+                  West Bridge News
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8] mt-0.5">
+                  West Africa Bureau
+                </span>
+              </div>
+            </Link>
+          )}
 
           <div className="flex items-center gap-1 flex-shrink-0">
             {isMainHomepage && (
