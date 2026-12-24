@@ -101,21 +101,14 @@ export default function Header({
                   <span>Search Archive</span>
                 </button>
               )
-            ) : isAdminSubdomain ? (
-              <a
-                href={SITE_URL}
-                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-[#1D4ED8] transition-colors"
-              >
-                <span>← Front Page</span>
-              </a>
-            ) : (
+            ) : !isAdminContext ? (
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-[#1D4ED8] transition-colors"
               >
                 <span>← Front Page</span>
               </Link>
-            )}
+            ) : null}
           </div>
 
           {/* Center: Iconic Brand Masthead */}
@@ -163,18 +156,20 @@ export default function Header({
             )}
           </div>
 
-          {/* Right: Editorial CTA */}
+          {/* Right: Editorial CTA (Hidden on Admin pages) */}
           <div className="col-span-3 flex justify-end">
-            <a
-              href={OFFICIAL_WHATSAPP_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-[#0B1120] hover:bg-[#1D4ED8] text-white text-xs font-bold px-4 py-2.5 rounded-lg transition-colors shadow-xs"
-            >
-              <WhatsAppIcon className="w-3.5 h-3.5 fill-current text-emerald-400" />
-              <span>Join Live Alerts</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-stone-400" />
-            </a>
+            {!isAdminContext && (
+              <a
+                href={OFFICIAL_WHATSAPP_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-[#0B1120] hover:bg-[#1D4ED8] text-white text-xs font-bold px-4 py-2.5 rounded-lg transition-colors shadow-xs"
+              >
+                <WhatsAppIcon className="w-3.5 h-3.5 fill-current text-emerald-400" />
+                <span>Join Live Alerts</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-stone-400" />
+              </a>
+            )}
           </div>
         </div>
 
@@ -240,16 +235,18 @@ export default function Header({
               </button>
             )}
 
-            <button
-              onClick={() => {
-                setMobileMenuOpen(!mobileMenuOpen);
-                if (showSearchInput) setShowSearchInput(false);
-              }}
-              className="w-10 h-10 flex items-center justify-center text-[#0B1120] hover:bg-stone-100 rounded-lg transition-colors"
-              aria-label="Toggle Menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            {!isAdminContext && (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(!mobileMenuOpen);
+                  if (showSearchInput) setShowSearchInput(false);
+                }}
+                className="w-10 h-10 flex items-center justify-center text-[#0B1120] hover:bg-stone-100 rounded-lg transition-colors"
+                aria-label="Toggle Menu"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            )}
           </div>
         </div>
       </div>
