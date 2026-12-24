@@ -8,16 +8,20 @@ import { OFFICIAL_X_URL } from '@/lib/siteConfig';
 interface VideoUploadSectionProps {
   videoUrl: string;
   xPostUrl: string;
+  autoVideoCue?: boolean;
   onVideoUrlChange: (url: string) => void;
   onXPostUrlChange: (url: string) => void;
+  onAutoVideoCueChange?: (checked: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
 }
 
 export default function VideoUploadSection({
   videoUrl,
   xPostUrl,
+  autoVideoCue = true,
   onVideoUrlChange,
   onXPostUrlChange,
+  onAutoVideoCueChange,
   onBusyChange,
 }: VideoUploadSectionProps) {
   const [isUploading, setIsUploading] = useState(false);
@@ -116,6 +120,20 @@ export default function VideoUploadSection({
             <div className="relative rounded-xl overflow-hidden bg-black max-h-56 aspect-video flex items-center justify-center border border-purple-200 shadow-inner">
               <video src={videoUrl} controls playsInline className="w-full h-full object-contain" />
             </div>
+
+            {onAutoVideoCueChange && (
+              <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoVideoCue}
+                  onChange={(e) => onAutoVideoCueChange(e.target.checked)}
+                  className="w-3.5 h-3.5 text-purple-700 rounded focus:ring-purple-600"
+                />
+                <span className="text-[11px] font-semibold text-purple-950">
+                  Auto-add &ldquo;Watch the video down below.&rdquo; to the final paragraph if missing
+                </span>
+              </label>
+            )}
           </div>
         )}
 

@@ -12,6 +12,7 @@ export interface CommentItem {
 export interface GalleryImage {
   url: string;
   caption?: string;
+  afterParagraph?: number;
 }
 
 export interface Article {

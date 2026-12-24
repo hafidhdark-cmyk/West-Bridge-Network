@@ -8,26 +8,33 @@ import { compressImageFile } from '@/lib/mediaUpload';
 
 interface GalleryPhotosSectionProps {
   images: GalleryImage[];
+  paragraphs: string[];
   onChange: (images: GalleryImage[]) => void;
   onBusyChange?: (busy: boolean) => void;
 }
 
 export default function GalleryPhotosSection({
   images,
+  paragraphs,
   onChange,
   onBusyChange,
 }: GalleryPhotosSectionProps) {
   const [compressingIdx, setCompressingIdx] = useState<number | null>(null);
 
   const handleAdd = () => {
-    onChange([...images, { url: '', caption: '' }]);
+    const defaultParagraph = paragraphs.length > 0 ? Math.min(images.length + 1, paragraphs.length) : 1;
+    onChange([...images, { url: '', caption: '', afterParagraph: defaultParagraph }]);
   };
 
   const handleRemove = (index: number) => {
     onChange(images.filter((_, i) => i !== index));
   };
 
-  const handleFieldChange = (index: number, field: 'url' | 'caption', value: string) => {
+  const handleFieldChange = (
+    index: number,
+    field: 'url' | 'caption' | 'afterParagraph',
+    value: string | number
+  ) => {
     const next = [...images];
     next[index] = { ...next[index], [field]: value };
     onChange(next);
@@ -56,10 +63,10 @@ export default function GalleryPhotosSection({
         <div className="space-y-0.5">
           <label className="block text-xs font-extrabold text-wbn-navy uppercase tracking-wider flex items-center gap-1.5">
             <Layers className="w-4 h-4 text-wbn-blue" />
-            <span>Additional Story Photos (In Pictures / Story Gallery)</span>
+            <span>Inline Paragraph Photos (Optional)</span>
           </label>
           <p className="text-[11px] text-slate-500">
-            Displayed below the article text with individual editorial captions and tap-to-enlarge lightbox modal.
+            Choose exactly which paragraph each photo explains (e.g. after Paragraph 1 or Paragraph 5).
           </p>
         </div>
         <span className="text-xs font-bold text-slate-500 bg-white border border-slate-200 px-2 py-1 rounded-lg">
@@ -71,7 +78,7 @@ export default function GalleryPhotosSection({
         {images.map((imgItem, idx) => (
           <div key={idx} className="p-3 bg-white border border-slate-200 rounded-xl space-y-2.5 relative">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-wbn-navy">Gallery Photo #{idx + 1}</span>
+              <span className="text-[11px] font-bold text-wbn-navy">Inline Photo #{idx + 1}</span>
               <button
                 type="button"
                 onClick={() => handleRemove(idx)}
@@ -80,6 +87,31 @@ export default function GalleryPhotosSection({
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                Place Directly After Paragraph
+              </label>
+              <select
+                value={imgItem.afterParagraph ?? 1}
+                onChange={(e) => handleFieldChange(idx, 'afterParagraph', Number(e.target.value))}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-wbn-navy focus:outline-none focus:ring-1 focus:ring-wbn-blue"
+              >
+                {paragraphs.length === 0 ? (
+                  <option value={1}>Paragraph 1 (Write article body above to see all paragraphs)</option>
+                ) : (
+                  paragraphs.map((pText, pIdx) => {
+                    const pNum = pIdx + 1;
+                    const snippet = pText.length > 55 ? `${pText.slice(0, 55)}...` : pText;
+                    return (
+                      <option key={pNum} value={pNum}>
+                        After Paragraph {pNum}: &ldquo;{snippet}&rdquo;
+                      </option>
+                    );
+                  })
+                )}
+              </select>
             </div>
 
             <div className="flex items-center gap-2">

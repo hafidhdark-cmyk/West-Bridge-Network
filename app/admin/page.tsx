@@ -49,6 +49,7 @@ export default function AdminPage() {
   const [additionalImages, setAdditionalImages] = useState<GalleryImage[]>([]);
   const [videoUrl, setVideoUrl] = useState('');
   const [xPostUrl, setXPostUrl] = useState('');
+  const [autoVideoCue, setAutoVideoCue] = useState(true);
 
   const [isTopStory, setIsTopStory] = useState(false);
   const [isBreaking, setIsBreaking] = useState(false);
@@ -77,13 +78,24 @@ export default function AdminPage() {
 
       const validGalleryImages = additionalImages.filter((img) => img.url && img.url.trim().length > 0);
 
+      let finalContent = content.trim();
+      if (videoUrl.trim() && autoVideoCue) {
+        const contentParagraphs = finalContent.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+        const lastParagraph = contentParagraphs[contentParagraphs.length - 1] || '';
+        if (!/\bvideo\b[\s\S]*\bbelow\b/i.test(lastParagraph)) {
+          const separator = /[.!?]$/.test(lastParagraph) ? ' ' : '. ';
+          contentParagraphs[contentParagraphs.length - 1] = `${lastParagraph}${separator}Watch the video down below.`;
+          finalContent = contentParagraphs.join('\n\n');
+        }
+      }
+
       const newArticle: Article = {
         id: `wbn-${Date.now()}`,
         title: title.trim(),
         slug: generatedSlug,
         category,
         summary: summary.trim() || title.trim(),
-        content: content.trim(),
+        content: finalContent,
         imageUrl: imageUrl.trim() || DEFAULT_ARTICLE_IMAGE,
         secondImageUrl: enableSecondImage && secondImageUrl.trim() ? secondImageUrl.trim() : undefined,
         additionalImages: validGalleryImages.length > 0 ? validGalleryImages : undefined,
@@ -120,6 +132,7 @@ export default function AdminPage() {
       setAdditionalImages([]);
       setVideoUrl('');
       setXPostUrl('');
+      setAutoVideoCue(true);
       setIsTopStory(false);
       setIsBreaking(false);
 
@@ -292,6 +305,7 @@ export default function AdminPage() {
 
               <GalleryPhotosSection
                 images={additionalImages}
+                paragraphs={content.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)}
                 onChange={setAdditionalImages}
                 onBusyChange={handleBusyChange}
               />
@@ -299,8 +313,10 @@ export default function AdminPage() {
               <VideoUploadSection
                 videoUrl={videoUrl}
                 xPostUrl={xPostUrl}
+                autoVideoCue={autoVideoCue}
                 onVideoUrlChange={setVideoUrl}
                 onXPostUrlChange={setXPostUrl}
+                onAutoVideoCueChange={setAutoVideoCue}
                 onBusyChange={handleBusyChange}
               />
 

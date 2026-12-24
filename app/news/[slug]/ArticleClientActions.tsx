@@ -8,7 +8,7 @@ import { Article, CommentItem, incrementArticleViews, formatTimeAgo, fetchCommen
 import { OFFICIAL_WHATSAPP_LINK, OFFICIAL_X_URL } from '@/lib/siteConfig';
 import { 
   Heart, MessageSquare, Share2, Eye, Clock, Send, Check, UserCheck, ShieldCheck, 
-  Camera, RotateCcw, ExternalLink, X, ChevronLeft, ChevronRight 
+  RotateCcw, ExternalLink, X, ChevronLeft, ChevronRight 
 } from 'lucide-react';
 
 function WBNBadge({ className = '' }: { className?: string }) {
@@ -153,7 +153,21 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
     }
   };
 
-  const paragraphs = article.content.split('\n\n');
+  const paragraphs = article.content
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const inlinePhotosByParagraph = new Map<number, Array<{ img: NonNullable<Article['additionalImages']>[number]; galleryIdx: number }>>();
+  if (article.additionalImages && article.additionalImages.length > 0 && paragraphs.length > 0) {
+    article.additionalImages.forEach((img, galleryIdx) => {
+      const rawTarget = img.afterParagraph ?? paragraphs.length;
+      const clampedTarget = Math.max(1, Math.min(rawTarget, paragraphs.length));
+      const existing = inlinePhotosByParagraph.get(clampedTarget) || [];
+      existing.push({ img, galleryIdx });
+      inlinePhotosByParagraph.set(clampedTarget, existing);
+    });
+  }
 
   return (
     <>
@@ -266,62 +280,53 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
           </div>
         )}
 
-        {/* Main Article Text Body */}
-        <div className="prose prose-slate max-w-none text-slate-700 leading-relaxed text-sm sm:text-base space-y-4">
-          {paragraphs.map((paragraph, i) => (
-            <React.Fragment key={i}>
-              <p>{paragraph}</p>
-              {i === 1 && (
-                <div className="my-6">
-                  <AdBanner />
-                </div>
-              )}
-            </React.Fragment>
-          ))}
-        </div>
+        {/* Main Article Text Body with Inline Paragraph Photos */}
+        <div className="prose prose-slate max-w-none text-slate-700 leading-relaxed text-sm sm:text-base space-y-5">
+          {paragraphs.map((paragraph, i) => {
+            const paragraphNumber = i + 1;
+            const inlinePhotos = inlinePhotosByParagraph.get(paragraphNumber) || [];
 
-        {article.additionalImages && article.additionalImages.length > 0 && (
-          <div className="my-8 pt-6 border-t border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base sm:text-lg font-black text-wbn-navy font-editorial-heading flex items-center gap-2">
-                <Camera className="w-5 h-5 text-wbn-blue" />
-                <span>In Pictures / Story Gallery ({article.additionalImages.length})</span>
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-400">Click photo to enlarge</span>
-            </div>
+            return (
+              <React.Fragment key={i}>
+                <p>{paragraph}</p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {article.additionalImages.map((imgItem, idx) => (
-                <figure
-                  key={idx}
-                  className="group cursor-pointer space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5 transition-all hover:shadow-md hover:border-slate-300"
-                  onClick={() => setSelectedGalleryIndex(idx)}
-                >
-                  <div className="relative h-48 sm:h-56 w-full rounded-xl overflow-hidden bg-slate-200">
-                    <Image
-                      src={imgItem.url}
-                      alt={imgItem.caption || `Story photo ${idx + 1}`}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <WBNBadge />
+                {inlinePhotos.map(({ img, galleryIdx }) => (
+                  <figure
+                    key={galleryIdx}
+                    className="not-prose my-6 group cursor-pointer space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5 sm:p-3 transition-all hover:shadow-md hover:border-slate-300"
+                    onClick={() => setSelectedGalleryIndex(galleryIdx)}
+                  >
+                    <div className="relative h-60 sm:h-80 w-full rounded-xl overflow-hidden bg-slate-200">
+                      <Image
+                        src={img.url}
+                        alt={img.caption || `Story photo ${galleryIdx + 1}`}
+                        fill
+                        className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                      <WBNBadge />
+                    </div>
+
+                    {img.caption && (
+                      <figcaption className="text-xs text-slate-600 font-medium leading-relaxed px-1.5 pt-0.5">
+                        {img.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
+
+                {i === 1 && (
+                  <div className="my-6">
+                    <AdBanner />
                   </div>
-
-                  {imgItem.caption && (
-                    <figcaption className="text-xs text-slate-600 font-medium leading-relaxed px-1 flex items-start gap-1.5">
-                      <span className="text-wbn-blue font-bold flex-shrink-0">📸</span>
-                      <span>{imgItem.caption}</span>
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </div>
-          </div>
-        )}
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
 
         {/* Play-once constraint: replay attempts redirect to official X post/profile */}
         {article.videoUrl && (
-          <div className="my-8 p-4 sm:p-6 bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-xl space-y-3">
+          <div id="article-video" className="my-8 p-4 sm:p-6 bg-slate-950 text-white rounded-3xl border border-slate-800 shadow-xl space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-red-500">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
