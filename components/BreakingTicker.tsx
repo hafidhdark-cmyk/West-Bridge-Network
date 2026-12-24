@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { Article } from '@/lib/newsData';
-import { Radio } from 'lucide-react';
 
 interface BreakingTickerProps {
   articles: Article[];
@@ -25,28 +24,25 @@ export default function BreakingTicker({ articles }: BreakingTickerProps) {
     return null;
   }
 
-  // Duplicate list to create a seamless infinite marquee loop
   const tickerItems = [...breakingNews, ...breakingNews, ...breakingNews];
 
   return (
-    <div className="w-full bg-slate-950 text-white border-t border-slate-800/80 shadow-md">
-      <div className="max-w-7xl mx-auto flex items-center h-10 px-4 sm:px-6 lg:px-8">
-        {/* Fixed Left Badge */}
-        <div className="flex items-center gap-1.5 bg-wbn-blue text-white px-3 py-1 rounded-lg font-black text-[11px] uppercase tracking-wider flex-shrink-0 z-10 shadow-sm mr-3">
-          <Radio className="w-3.5 h-3.5 animate-pulse text-white fill-current" />
-          <span>BREAKING</span>
+    <div className="w-full bg-[#0B1120] text-white border-b border-stone-800">
+      <div className="max-w-7xl mx-auto flex items-center h-9 px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-1.5 bg-[#C81E1E] text-white px-2.5 py-0.5 rounded-sm font-bold text-[10px] uppercase tracking-[0.14em] flex-shrink-0 z-10 mr-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+          <span>Breaking</span>
         </div>
 
-        {/* Moving Marquee Ticker */}
         <div className="relative flex-1 overflow-hidden py-1">
           <div className="animate-marquee whitespace-nowrap flex items-center gap-8">
             {tickerItems.map((art, idx) => (
               <Link
                 key={`${art.id}-${idx}`}
                 href={`/news/${art.slug}`}
-                className="inline-flex items-center gap-2 text-xs font-bold text-slate-200 hover:text-wbn-cobalt transition-colors"
+                className="inline-flex items-center gap-2.5 text-xs font-medium text-stone-200 hover:text-white transition-colors"
               >
-                <span className="w-1.5 h-1.5 bg-wbn-blue rounded-full"></span>
+                <span className="w-1 h-1 bg-[#C81E1E] rounded-full" />
                 <span>{art.title}</span>
               </Link>
             ))}

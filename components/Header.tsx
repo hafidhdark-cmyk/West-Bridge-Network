@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import BreakingTicker from '@/components/BreakingTicker';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { CATEGORIES } from '@/lib/categories';
+import { OFFICIAL_WHATSAPP_LINK } from '@/lib/siteConfig';
 import { Article } from '@/lib/newsData';
-import { Search, Menu, X } from 'lucide-react';
+import { Search, Menu, X, ArrowUpRight } from 'lucide-react';
 
 interface HeaderProps {
   activeCategory?: string;
@@ -26,9 +28,22 @@ export default function Header({
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
+  const [editionDate, setEditionDate] = useState('');
   const pathname = usePathname();
 
+  useEffect(() => {
+    setEditionDate(
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    );
+  }, []);
+
   const isMainHomepage = pathname === '/';
+  const visibleCategories = CATEGORIES.filter((cat) => !cat.hidden);
 
   const handleCategoryClick = (categoryName: string) => {
     if (onSelectCategory) {
@@ -38,116 +53,166 @@ export default function Header({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-wbn-navy text-white shadow-md border-b border-slate-800">
-      {/* Top Utility Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-        {/* Brand Logo & Text */}
-        <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
-          <div className="relative w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0 transition-transform group-hover:scale-105">
-            <Image
-              src="/logo.png"
-              alt="West Bridge News Logo"
-              fill
-              className="object-contain"
-              priority
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold text-base sm:text-xl text-white font-editorial-heading leading-tight tracking-tight">
-              west bridge news
-            </span>
-            <span className="text-[10px] text-wbn-cobalt font-bold tracking-widest uppercase">
-              West Africa Bureau
-            </span>
-          </div>
-        </Link>
-
-        {/* Right Header Actions */}
-        <div className="flex items-center gap-2">
-          {/* Search Button (ONLY VISIBLE ON MAIN HOMEPAGE '/') */}
-          {isMainHomepage && (
-            <div className="relative">
-              {/* Desktop Inline Search Bar */}
-              <div className="hidden sm:block">
-                {showSearchInput ? (
-                  <div className="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
-                    <Search className="w-3.5 h-3.5 text-slate-400 mr-2 flex-shrink-0" />
-                    <input
-                      type="text"
-                      placeholder="Search news stories..."
-                      value={searchQuery}
-                      onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-                      className="bg-transparent text-white focus:outline-none w-36 sm:w-48 text-xs font-medium"
-                      autoFocus
-                    />
-                    <button
-                      onClick={() => {
-                        setShowSearchInput(false);
-                        if (onSearchChange) onSearchChange('');
-                      }}
-                      className="text-slate-400 hover:text-white ml-1"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md text-[#0B1120] border-b border-stone-200/90">
+      {/* Main Masthead Row */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Desktop Centered Newspaper Masthead */}
+        <div className="hidden lg:grid lg:grid-cols-12 items-center py-4 gap-4">
+          {/* Left: Inline Search Control */}
+          <div className="col-span-3 flex items-center">
+            {isMainHomepage ? (
+              showSearchInput ? (
+                <div className="flex items-center bg-[#F7F5F0] border border-stone-300 rounded-lg px-3 py-1.5 w-full max-w-[240px] animate-fade-in">
+                  <Search className="w-3.5 h-3.5 text-stone-500 mr-2 flex-shrink-0" />
+                  <input
+                    type="text"
+                    placeholder="Search headlines..."
+                    value={searchQuery}
+                    onChange={(e) => onSearchChange?.(e.target.value)}
+                    className="bg-transparent text-[#0B1120] focus:outline-none w-full text-xs font-medium placeholder-stone-400"
+                    autoFocus
+                  />
                   <button
-                    onClick={() => setShowSearchInput(true)}
-                    className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors flex items-center gap-1.5 text-xs font-bold"
-                    title="Search news articles"
+                    onClick={() => {
+                      setShowSearchInput(false);
+                      onSearchChange?.('');
+                    }}
+                    className="text-stone-400 hover:text-[#0B1120] ml-1.5"
+                    aria-label="Close search"
                   >
-                    <Search className="w-4 h-4 text-wbn-blue" />
-                    <span>Search</span>
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                )}
-              </div>
-
-              {/* Mobile Search Icon Toggle */}
-              <div className="sm:hidden">
+                </div>
+              ) : (
                 <button
-                  onClick={() => setShowSearchInput(!showSearchInput)}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
-                  aria-label="Toggle Mobile Search"
+                  onClick={() => setShowSearchInput(true)}
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-[#0B1120] px-3 py-2 rounded-lg hover:bg-[#F7F5F0] border border-transparent hover:border-stone-200 transition-all"
+                  title="Search news stories"
                 >
-                  {showSearchInput ? <X className="w-5 h-5 text-wbn-blue" /> : <Search className="w-5 h-5 text-wbn-blue" />}
+                  <Search className="w-4 h-4 text-[#1D4ED8]" />
+                  <span>Search Archive</span>
                 </button>
-              </div>
-            </div>
-          )}
+              )
+            ) : (
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-600 hover:text-[#1D4ED8] transition-colors"
+              >
+                <span>← Front Page</span>
+              </Link>
+            )}
+          </div>
 
-          {/* Mobile Navigation Drawer Toggle (ONLY ON MAIN HOMEPAGE) */}
-          {isMainHomepage && (
+          {/* Center: Iconic Brand Masthead */}
+          <div className="col-span-6 flex justify-center">
+            <Link href="/" className="group inline-flex items-center gap-3.5">
+              <div className="relative w-12 h-10 flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <Image
+                  src="/logo.png"
+                  alt="West Bridge News Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-bold text-[28px] text-[#0B1120] font-editorial-heading leading-none tracking-[-0.02em]">
+                  West Bridge News
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.26em] text-stone-500 mt-1">
+                  Journalistic Integrity &amp; Speed
+                </span>
+              </div>
+            </Link>
+          </div>
+
+          {/* Right: Editorial CTA */}
+          <div className="col-span-3 flex justify-end">
+            <a
+              href={OFFICIAL_WHATSAPP_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-[#0B1120] hover:bg-[#1D4ED8] text-white text-xs font-bold px-4 py-2.5 rounded-lg transition-colors shadow-xs"
+            >
+              <WhatsAppIcon className="w-3.5 h-3.5 fill-current text-emerald-400" />
+              <span>Join Live Alerts</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-stone-400" />
+            </a>
+          </div>
+        </div>
+
+        {/* Mobile & Tablet Compact Masthead */}
+        <div className="flex lg:hidden items-center justify-between h-14">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="relative w-10 h-8 flex-shrink-0">
+              <Image
+                src="/logo.png"
+                alt="West Bridge News Logo"
+                fill
+                className="object-contain"
+                priority
+              />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-lg text-[#0B1120] font-editorial-heading leading-none tracking-tight truncate">
+                West Bridge News
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8] mt-0.5">
+                West Africa Bureau
+              </span>
+            </div>
+          </Link>
+
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {isMainHomepage && (
+              <button
+                onClick={() => {
+                  setShowSearchInput(!showSearchInput);
+                  if (mobileMenuOpen) setMobileMenuOpen(false);
+                }}
+                className="w-10 h-10 flex items-center justify-center text-[#0B1120] hover:bg-stone-100 rounded-lg transition-colors"
+                aria-label="Toggle Search"
+              >
+                {showSearchInput ? (
+                  <X className="w-5 h-5 text-[#1D4ED8]" />
+                ) : (
+                  <Search className="w-5 h-5" />
+                )}
+              </button>
+            )}
+
             <button
               onClick={() => {
                 setMobileMenuOpen(!mobileMenuOpen);
                 if (showSearchInput) setShowSearchInput(false);
               }}
-              className="lg:hidden p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
-              aria-label="Toggle Navigation Menu"
+              className="w-10 h-10 flex items-center justify-center text-[#0B1120] hover:bg-stone-100 rounded-lg transition-colors"
+              aria-label="Toggle Menu"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* Full-Width Mobile Search Expandable Bar (ONLY ON MOBILE '< sm') */}
+      {/* Mobile Expandable Search Bar */}
       {isMainHomepage && showSearchInput && (
-        <div className="sm:hidden bg-slate-900 border-t border-slate-800 px-4 py-2.5 animate-fade-in">
-          <div className="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs">
-            <Search className="w-4 h-4 text-wbn-blue mr-2 flex-shrink-0" />
+        <div className="lg:hidden bg-[#F7F5F0] border-t border-stone-200 px-4 py-3 animate-fade-in">
+          <div className="flex items-center bg-white border border-stone-300 rounded-xl px-3.5 py-2.5 shadow-xs">
+            <Search className="w-4 h-4 text-[#1D4ED8] mr-2.5 flex-shrink-0" />
             <input
               type="text"
-              placeholder="Search news stories & headlines..."
+              placeholder="Search breaking news, topics, reports..."
               value={searchQuery}
-              onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              className="bg-transparent text-white focus:outline-none w-full text-xs font-bold placeholder-slate-400"
+              onChange={(e) => onSearchChange?.(e.target.value)}
+              className="bg-transparent text-[#0B1120] focus:outline-none w-full text-sm font-medium placeholder-stone-400"
               autoFocus
             />
             {searchQuery && (
               <button
-                onClick={() => onSearchChange && onSearchChange('')}
-                className="text-slate-400 hover:text-white ml-2"
+                onClick={() => onSearchChange?.('')}
+                className="text-stone-400 hover:text-[#0B1120] ml-2 p-1"
+                aria-label="Clear search"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -156,26 +221,32 @@ export default function Header({
         </div>
       )}
 
-      {/* Desktop Categories Navigation Bar (ONLY ON MAIN HOMEPAGE) */}
+      {/* Desktop Broadsheet Category Navigation Bar */}
       {isMainHomepage && (
-        <nav className="hidden lg:block bg-slate-900 border-t border-slate-800/80">
+        <nav
+          className="hidden lg:block bg-[#F7F5F0] border-t border-stone-200 border-b-2 border-b-[#0B1120]"
+          aria-label="News sections"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ul className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
-              {CATEGORIES.filter((cat) => !cat.hidden).map((cat) => {
-                const IconComp = cat.icon;
-                const isActive = activeCategory.toLowerCase() === cat.name.toLowerCase();
+            <ul className="flex items-center justify-center gap-7 overflow-x-auto no-scrollbar">
+              {visibleCategories.map((cat) => {
+                const isActive =
+                  activeCategory.toLowerCase() === cat.name.toLowerCase() ||
+                  (activeCategory === 'Home' && cat.name === 'Discover');
                 return (
                   <li key={cat.name}>
                     <button
                       onClick={() => handleCategoryClick(cat.name)}
-                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap ${
+                      className={`relative py-3 text-[11px] font-extrabold uppercase tracking-[0.13em] transition-colors whitespace-nowrap ${
                         isActive
-                          ? 'bg-wbn-blue text-white shadow-sm'
-                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                          ? 'text-[#0B1120]'
+                          : 'text-stone-500 hover:text-[#0B1120]'
                       }`}
                     >
-                      <IconComp className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-wbn-cobalt'}`} />
                       <span>{cat.name}</span>
+                      {isActive && (
+                        <span className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#1D4ED8]" />
+                      )}
                     </button>
                   </li>
                 );
@@ -185,43 +256,105 @@ export default function Header({
         </nav>
       )}
 
-      {/* Breaking News Ticker Rendered Directly Inside Header */}
-      {articles && articles.length > 0 && <BreakingTicker articles={articles} />}
-
-      {/* Mobile Drawer Menu (ONLY ON MAIN HOMEPAGE) */}
-      {isMainHomepage && mobileMenuOpen && (
-        <div className="lg:hidden bg-slate-900 border-t border-slate-800 px-4 py-4 space-y-3 animate-fade-in">
-          {/* Mobile Search Input inside Drawer */}
-          <div className="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs">
-            <Search className="w-4 h-4 text-slate-400 mr-2 flex-shrink-0" />
-            <input
-              type="text"
-              placeholder="Search headlines..."
-              value={searchQuery}
-              onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              className="bg-transparent text-white focus:outline-none w-full text-xs font-medium"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            {CATEGORIES.filter((cat) => !cat.hidden).map((cat) => {
-              const IconComp = cat.icon;
-              const isActive = activeCategory.toLowerCase() === cat.name.toLowerCase();
+      {/* Mobile & Tablet Swipeable Section Strip (Sticky right under header!) */}
+      {isMainHomepage && !mobileMenuOpen && (
+        <nav
+          className="lg:hidden bg-[#F7F5F0]/95 border-t border-stone-200/90"
+          aria-label="Mobile news sections"
+        >
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-3">
+            {visibleCategories.map((cat) => {
+              const isActive =
+                activeCategory.toLowerCase() === cat.name.toLowerCase() ||
+                (activeCategory === 'Home' && cat.name === 'Discover');
               return (
                 <button
                   key={cat.name}
                   onClick={() => handleCategoryClick(cat.name)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+                  className={`relative px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.1em] whitespace-nowrap transition-colors flex-shrink-0 ${
                     isActive
-                      ? 'bg-wbn-blue text-white'
-                      : 'bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-white'
+                      ? 'text-[#0B1120]'
+                      : 'text-stone-500 active:text-[#0B1120]'
                   }`}
                 >
-                  <IconComp className="w-4 h-4 text-wbn-cobalt" />
                   <span>{cat.name}</span>
+                  {isActive && (
+                    <span className="absolute bottom-0 left-3 right-3 h-[2.5px] bg-[#1D4ED8] rounded-full" />
+                  )}
                 </button>
               );
             })}
+          </div>
+        </nav>
+      )}
+
+      {/* Breaking Wire Ticker */}
+      {articles && articles.length > 0 && <BreakingTicker articles={articles} />}
+
+      {/* Mobile Full-Context Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-white border-t border-stone-200 px-4 py-5 space-y-5 shadow-xl animate-fade-in max-h-[82vh] overflow-y-auto">
+          {editionDate && (
+            <div className="flex items-center justify-between text-[11px] text-stone-500 pb-3 border-b border-stone-200">
+              <span className="font-editorial-mono">{editionDate}</span>
+              <span className="font-bold text-emerald-700">Live Desk</span>
+            </div>
+          )}
+
+          {isMainHomepage && (
+            <div>
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.15em] text-stone-400 mb-2.5">
+                Editorial Sections
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                {visibleCategories.map((cat) => {
+                  const IconComp = cat.icon;
+                  const isActive =
+                    activeCategory.toLowerCase() === cat.name.toLowerCase() ||
+                    (activeCategory === 'Home' && cat.name === 'Discover');
+                  return (
+                    <button
+                      key={cat.name}
+                      onClick={() => handleCategoryClick(cat.name)}
+                      className={`flex items-center gap-2.5 px-3.5 py-3 rounded-xl text-xs font-bold transition-all text-left border ${
+                        isActive
+                          ? 'bg-[#0B1120] text-white border-[#0B1120]'
+                          : 'bg-[#F7F5F0] text-[#0B1120] border-stone-200/80 hover:border-stone-300'
+                      }`}
+                    >
+                      <IconComp className={`w-4 h-4 ${isActive ? 'text-blue-400' : 'text-[#1D4ED8]'}`} />
+                      <span>{cat.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-stone-200 space-y-3">
+            <a
+              href={OFFICIAL_WHATSAPP_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 bg-[#0B2E26] hover:bg-emerald-900 text-white font-bold text-xs px-4 py-3.5 rounded-xl w-full transition-colors"
+            >
+              <WhatsAppIcon className="w-4 h-4 fill-current text-emerald-300" />
+              <span>Join WBN WhatsApp Dispatch</span>
+            </a>
+
+            <div className="flex items-center justify-center gap-4 text-xs font-semibold text-stone-500 pt-1">
+              <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#0B1120]">
+                About
+              </Link>
+              <span>•</span>
+              <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#0B1120]">
+                Contact
+              </Link>
+              <span>•</span>
+              <Link href="/privacy" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#0B1120]">
+                Privacy
+              </Link>
+            </div>
           </div>
         </div>
       )}

@@ -188,6 +188,42 @@ export async function fetchArticlesFromSupabase(limitCount = 20): Promise<Articl
   }
 }
 
+// Omits heavy `content` (which may embed inline media/videos) so homepage feeds and Continue Reading load rapidly
+export async function fetchArticleCardsFromSupabase(limitCount = 24): Promise<Article[]> {
+  if (!supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from('articles')
+      .select(
+        'id, title, slug, category, summary, image_url, published_at, created_at, read_time, is_top_story, is_breaking, views, likes, comments_count'
+      )
+      .order('published_at', { ascending: false })
+      .limit(limitCount);
+
+    if (error || !data) {
+      console.error('Supabase card fetch error:', error);
+      return [];
+    }
+
+    return data
+      .map((item: any) =>
+        mapRowToArticle({
+          ...item,
+          content: '',
+        })
+      )
+      .sort((a, b) => {
+        const da = new Date(a.createdAtRaw || a.publishedAt).getTime();
+        const db = new Date(b.createdAtRaw || b.publishedAt).getTime();
+        return db - da;
+      });
+  } catch (e) {
+    console.error('Supabase card fetch exception:', e);
+    return [];
+  }
+}
+
 // Omits heavy `content` and base64 `image_url` payloads so large admin archives never hit Postgres statement timeouts
 export async function fetchAdminArticleSummariesFromSupabase(limitCount = 500): Promise<Article[]> {
   if (!supabase) return [];

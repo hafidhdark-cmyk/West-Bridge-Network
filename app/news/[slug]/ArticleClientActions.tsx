@@ -40,6 +40,7 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
 
   const [selectedGalleryIndex, setSelectedGalleryIndex] = useState<number | null>(null);
   const [videoEnded, setVideoEnded] = useState<boolean>(false);
+  const [readProgress, setReadProgress] = useState<number>(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hasIncrementedRef = useRef<boolean>(false);
 
@@ -86,12 +87,25 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
       }
     };
 
+    const handleScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight <= 0) {
+        setReadProgress(0);
+        return;
+      }
+      const progress = Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100));
+      setReadProgress(progress);
+    };
+
     document.addEventListener('copy', handleCopyEvent);
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
 
     return () => {
       document.removeEventListener('copy', handleCopyEvent);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll);
     };
   }, [article.slug, article.commentsList]);
 
@@ -127,8 +141,21 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
     await saveCommentToSupabase(article.slug, newC);
   };
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined' && navigator.clipboard) {
+  const handleShare = async () => {
+    if (typeof window === 'undefined') return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: article.title,
+          text: article.summary,
+          url: window.location.href,
+        });
+        return;
+      } catch {
+        // User dismissed native share sheet; fall back silently
+      }
+    }
+    if (navigator.clipboard) {
       navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 3000);
@@ -171,9 +198,17 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
 
   return (
     <>
-      {/* Floating Left Social Action Dock */}
+      {/* Live Editorial Reading Progress Bar */}
+      <div className="fixed top-0 left-0 right-0 z-[60] h-[3px] bg-transparent pointer-events-none">
+        <div
+          className="h-full bg-[#1D4ED8] transition-[width] duration-75 ease-out"
+          style={{ width: `${readProgress}%` }}
+        />
+      </div>
+
+      {/* Floating Left Social Action Dock (Desktop) */}
       <div className="hidden lg:block lg:col-span-1">
-        <div className="sticky top-28 flex flex-col items-center gap-4 bg-white border border-slate-200 shadow-md rounded-2xl p-3">
+        <div className="sticky top-28 flex flex-col items-center gap-4 bg-white border border-stone-200/90 shadow-xs rounded-2xl p-3">
           {/* Love / Like Button */}
           <button
             onClick={handleLike}
@@ -228,22 +263,41 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
       </div>
 
       {/* Main Article Content Area */}
-      <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-6" suppressHydrationWarning>
-        {/* Title & Metadata */}
-        <div className="space-y-4">
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-wbn-navy leading-tight font-editorial-heading">
+      <article className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-10 shadow-xs space-y-7" suppressHydrationWarning>
+        {/* Title, Deck & Metadata */}
+        <header className="space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-widest text-wbn-cobalt">
+              {article.category}
+            </span>
+            {article.isBreaking && (
+              <span className="bg-red-600 text-white text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider">
+                Breaking
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-2xl sm:text-4xl font-bold text-wbn-navy leading-[1.18] font-editorial-heading tracking-tight">
             {article.title}
           </h1>
 
+          {article.summary && article.summary.trim() !== article.title.trim() && (
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium border-l-2 border-wbn-cobalt pl-4">
+              {article.summary}
+            </p>
+          )}
+
           {/* Reported By West Bridge News Tag */}
-          <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-slate-100 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-slate-200 text-xs">
             <div className="flex items-center gap-3">
               <div className="relative w-10 h-10 flex-shrink-0">
                 <Image src="/logo.png" alt="West Bridge News" fill className="object-contain" />
               </div>
               <div>
-                <span className="block text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">Reported by:</span>
-                <h4 className="font-extrabold text-wbn-navy text-sm">West Bridge News</h4>
+                <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                  Reported by
+                </span>
+                <h4 className="font-bold text-wbn-navy text-sm">West Bridge News Bureau</h4>
                 <p className="text-[11px] text-wbn-slate font-medium" suppressHydrationWarning>
                   {isMounted ? formatTimeAgo(article.createdAtRaw || article.publishedAt) : article.publishedAt}
                 </p>
@@ -251,15 +305,46 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
             </div>
 
             <div className="flex items-center gap-4 text-slate-500">
-              <span className="flex items-center gap-1">
-                <Clock className="w-4 h-4 text-wbn-slate" /> {article.readTime}
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-slate-400" /> {article.readTime}
               </span>
-              <span className="flex items-center gap-1 font-bold text-wbn-navy">
-                <Eye className="w-4 h-4 text-wbn-blue" /> {viewsCount} Reads
+              <span className="flex items-center gap-1.5 font-semibold text-wbn-navy">
+                <Eye className="w-4 h-4 text-wbn-cobalt" /> {viewsCount} Reads
               </span>
             </div>
           </div>
-        </div>
+
+          {/* Mobile Quick Action Row */}
+          <div className="flex lg:hidden items-center justify-between gap-2 pb-1">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleLike}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                  hasLiked
+                    ? 'bg-wbn-cobalt text-white border-wbn-cobalt'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                <Heart className={`w-3.5 h-3.5 ${hasLiked ? 'fill-current' : ''}`} />
+                <span>{likesCount}</span>
+              </button>
+              <a
+                href="#comments"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>{comments.length}</span>
+              </a>
+            </div>
+            <button
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
+            </button>
+          </div>
+        </header>
 
         {/* Featured Main Image(s) - Without Captions */}
         {article.secondImageUrl ? (
@@ -281,22 +366,24 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
         )}
 
         {/* Main Article Text Body with Inline Paragraph Photos */}
-        <div className="prose prose-slate max-w-none text-slate-700 leading-relaxed text-sm sm:text-base space-y-5">
+        <div className="max-w-[68ch] text-slate-800 leading-[1.8] text-[15px] sm:text-[17px] space-y-5">
           {paragraphs.map((paragraph, i) => {
             const paragraphNumber = i + 1;
             const inlinePhotos = inlinePhotosByParagraph.get(paragraphNumber) || [];
 
             return (
               <React.Fragment key={i}>
-                <p>{paragraph}</p>
+                <p className={i === 0 ? 'first-letter:text-4xl first-letter:font-bold first-letter:font-editorial-heading first-letter:text-wbn-navy first-letter:mr-1.5 first-letter:float-left first-letter:leading-none' : ''}>
+                  {paragraph}
+                </p>
 
                 {inlinePhotos.map(({ img, galleryIdx }) => (
                   <figure
                     key={galleryIdx}
-                    className="not-prose my-6 group cursor-pointer space-y-2 bg-slate-50 border border-slate-200 rounded-2xl p-2.5 sm:p-3 transition-all hover:shadow-md hover:border-slate-300"
+                    className="my-7 group cursor-pointer space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 transition-all hover:shadow-md hover:border-slate-300"
                     onClick={() => setSelectedGalleryIndex(galleryIdx)}
                   >
-                    <div className="relative h-60 sm:h-80 w-full rounded-xl overflow-hidden bg-slate-200">
+                    <div className="relative h-60 sm:h-80 w-full rounded-lg overflow-hidden bg-slate-200">
                       <Image
                         src={img.url}
                         alt={img.caption || `Story photo ${galleryIdx + 1}`}
@@ -307,7 +394,7 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
                     </div>
 
                     {img.caption && (
-                      <figcaption className="text-xs text-slate-600 font-medium leading-relaxed px-1.5 pt-0.5">
+                      <figcaption className="text-xs text-slate-600 font-medium leading-relaxed px-1.5 pt-1 border-t border-slate-200/70">
                         {img.caption}
                       </figcaption>
                     )}
@@ -493,6 +580,49 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
             )}
           </div>
         </section>
+      </article>
+
+      {/* Native-App Mobile Sticky Bottom Reading Dock */}
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-stone-200 px-3 py-2 shadow-[0_-4px_16px_rgba(11,17,32,0.06)]">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-2">
+          <button
+            onClick={handleLike}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+              hasLiked
+                ? 'bg-[#1D4ED8] text-white'
+                : 'bg-[#F7F5F0] text-[#0B1120] active:bg-stone-200'
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${hasLiked ? 'fill-current' : ''}`} />
+            <span>{likesCount}</span>
+          </button>
+
+          <a
+            href="#comments"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold bg-[#F7F5F0] text-[#0B1120] active:bg-stone-200"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>{comments.length}</span>
+          </a>
+
+          <button
+            onClick={handleShare}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold bg-[#F7F5F0] text-[#0B1120] active:bg-stone-200"
+          >
+            {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
+            <span>{copiedLink ? 'Copied' : 'Share'}</span>
+          </button>
+
+          <a
+            href={OFFICIAL_WHATSAPP_LINK}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold bg-[#08241E] text-white active:bg-emerald-900"
+          >
+            <WhatsAppIcon className="w-4 h-4 text-emerald-300 fill-current" />
+            <span>Group</span>
+          </a>
+        </div>
       </div>
 
       {selectedGalleryIndex !== null && article.additionalImages && article.additionalImages[selectedGalleryIndex] && (
