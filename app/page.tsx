@@ -629,8 +629,8 @@ export default function HomePage() {
                 </a>
               </div>
 
-              {/* Editorial Desks Directory */}
-              <div className="bg-white rounded-2xl border border-stone-200/90 p-5">
+              {/* Editorial Desks Directory (Desktop only — mobile uses sticky top strip) */}
+              <div className="hidden lg:block bg-white rounded-2xl border border-stone-200/90 p-5">
                 <h3 className="font-extrabold text-[11px] uppercase tracking-[0.16em] text-[#0B1120] mb-3.5">
                   Browse Editorial Desks
                 </h3>
