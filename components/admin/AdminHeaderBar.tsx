@@ -5,16 +5,19 @@ import Link from 'next/link';
 import { ArrowLeft, LogOut } from 'lucide-react';
 import { SITE_URL } from '@/lib/siteConfig';
 
+interface AdminActionLink {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}
+
 interface AdminHeaderBarProps {
   eyebrowIcon: React.ReactNode;
   eyebrowText: string;
   title: string;
   subtitle: string;
-  primaryAction?: {
-    href: string;
-    label: string;
-    icon: React.ReactNode;
-  };
+  primaryAction?: AdminActionLink;
+  secondaryAction?: AdminActionLink;
   liveSiteLabel?: string;
   onLogout: () => void;
 }
@@ -25,6 +28,7 @@ export default function AdminHeaderBar({
   title,
   subtitle,
   primaryAction,
+  secondaryAction,
   liveSiteLabel = 'Return to Live Website',
   onLogout,
 }: AdminHeaderBarProps) {
@@ -47,6 +51,15 @@ export default function AdminHeaderBar({
           >
             {primaryAction.icon}
             <span>{primaryAction.label}</span>
+          </Link>
+        )}
+        {secondaryAction && (
+          <Link
+            href={secondaryAction.href}
+            className="bg-slate-800 hover:bg-slate-700 text-blue-200 border border-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
+          >
+            {secondaryAction.icon}
+            <span>{secondaryAction.label}</span>
           </Link>
         )}
         <a

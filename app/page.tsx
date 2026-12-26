@@ -22,7 +22,7 @@ export default function HomePage() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('Home');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [visibleCount, setVisibleCount] = useState<number>(8);
+  const [visibleCount, setVisibleCount] = useState<number>(7);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export default function HomePage() {
   const handleSelectCategory = (cat: string) => {
     setActiveCategory(cat);
     setSearchQuery('');
-    setVisibleCount(8);
+    setVisibleCount(7);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -220,7 +220,7 @@ export default function HomePage() {
                         src={mainLeadStory.imageUrl}
                         alt={mainLeadStory.title}
                         fill
-                        className="object-cover object-[center_20%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                         priority
                       />
                       <div className="absolute top-3 left-3 flex items-center gap-1.5">
@@ -279,7 +279,7 @@ export default function HomePage() {
                             src={secondaryLead.imageUrl}
                             alt={secondaryLead.title}
                             fill
-                            className="object-cover object-[center_20%] transition-transform duration-500 group-hover:scale-[1.03]"
+                            className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                           />
                         </div>
                         <div className="space-y-1.5">
@@ -340,7 +340,7 @@ export default function HomePage() {
                               src={story.imageUrl}
                               alt={story.title}
                               fill
-                              className="object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-300"
+                              className="object-cover object-top group-hover:scale-105 transition-transform duration-300"
                             />
                           </div>
                         </Link>
@@ -410,7 +410,7 @@ export default function HomePage() {
                             src={leadFeedStory.imageUrl}
                             alt={leadFeedStory.title}
                             fill
-                            className="object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-500"
+                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                           />
                         </div>
                         <div className="p-5 sm:p-6 sm:col-span-6 flex flex-col justify-between space-y-4">
@@ -476,7 +476,7 @@ export default function HomePage() {
                               src={article.imageUrl}
                               alt={article.title}
                               fill
-                              className="object-cover object-[center_20%]"
+                              className="object-cover object-top"
                             />
                           </div>
                         </Link>
@@ -500,7 +500,7 @@ export default function HomePage() {
                               src={article.imageUrl}
                               alt={article.title}
                               fill
-                              className="object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-500"
+                              className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                             />
                           </Link>
 
@@ -686,7 +686,7 @@ export default function HomePage() {
                             src={lead.imageUrl}
                             alt={lead.title}
                             fill
-                            className="object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-500"
+                            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                           />
                         </div>
                         <h3 className="font-bold text-lg text-[#0B1120] group-hover:text-[#1D4ED8] transition-colors leading-snug font-editorial-heading">

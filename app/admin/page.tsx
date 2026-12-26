@@ -10,7 +10,9 @@ import VideoUploadSection from '@/components/admin/VideoUploadSection';
 import { CATEGORIES } from '@/lib/categories';
 import { DEFAULT_ARTICLE_IMAGE, SITE_NAME, SITE_URL } from '@/lib/siteConfig';
 import { saveArticleToSupabase, Article, GalleryImage } from '@/lib/newsData';
+import { buildWhatsAppShareMessage, buildWhatsAppShareUrl } from '@/lib/draftsData';
 import { useAdminArticles } from '@/lib/useAdminArticles';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import {
   PlusCircle,
   FileText,
@@ -24,6 +26,9 @@ import {
   Loader2,
   AlertCircle,
   Share2,
+  Sparkles,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 export default function AdminPage() {
@@ -53,7 +58,8 @@ export default function AdminPage() {
 
   const [isTopStory, setIsTopStory] = useState(false);
   const [isBreaking, setIsBreaking] = useState(false);
-  const [publishSuccess, setPublishSuccess] = useState(false);
+  const [publishedArticle, setPublishedArticle] = useState<Article | null>(null);
+  const [copiedWaText, setCopiedWaText] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [busyCount, setBusyCount] = useState(0);
@@ -120,7 +126,7 @@ export default function AdminPage() {
         return;
       }
 
-      setPublishSuccess(true);
+      setPublishedArticle(newArticle);
       setArticles((prev) => [newArticle, ...prev.filter((a) => a.slug !== newArticle.slug)]);
 
       setTitle('');
@@ -137,7 +143,6 @@ export default function AdminPage() {
       setIsBreaking(false);
 
       await loadArticles();
-      setTimeout(() => setPublishSuccess(false), 5000);
     } catch (err: any) {
       console.error('Publishing error:', err);
       setPublishError(err.message || 'Error occurred while publishing.');
@@ -156,15 +161,47 @@ export default function AdminPage() {
           eyebrowText="West Bridge News Editorial Suite"
           title="Publisher Admin Studio"
           subtitle="Publish, upload multi-photos, manage WhatsApp dual previews, and optional video reports live"
+          primaryAction={{
+            href: '/admin/drafts',
+            label: 'AI Draft Queue',
+            icon: <Sparkles className="w-4 h-4" />,
+          }}
           onLogout={logout}
         />
 
-        {publishSuccess && (
-          <div className="bg-emerald-600 text-white p-4 rounded-2xl flex items-center gap-3 shadow-md animate-fade-in">
-            <CheckCircle2 className="w-6 h-6 flex-shrink-0" />
-            <div>
-              <h4 className="font-extrabold text-sm">Article Published Successfully!</h4>
-              <p className="text-xs text-emerald-100">Your news report is now live globally on West Bridge News.</p>
+        {publishedArticle && (
+          <div className="bg-[#08241E] text-white p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md animate-fade-in border border-emerald-900">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-6 h-6 text-emerald-400 flex-shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <h4 className="font-extrabold text-sm">Article Published Live!</h4>
+                <p className="text-xs text-emerald-200 line-clamp-1">{publishedArticle.title}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <a
+                href={buildWhatsAppShareUrl(publishedArticle)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-xs px-4 py-2.5 rounded-xl transition-colors inline-flex items-center gap-2"
+              >
+                <WhatsAppIcon className="w-4 h-4 fill-current" />
+                <span>Send to WhatsApp Group</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  if (navigator.clipboard) {
+                    navigator.clipboard.writeText(buildWhatsAppShareMessage(publishedArticle));
+                    setCopiedWaText(true);
+                    setTimeout(() => setCopiedWaText(false), 2500);
+                  }
+                }}
+                className="bg-white/15 hover:bg-white/25 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition-colors inline-flex items-center gap-1.5"
+              >
+                {copiedWaText ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedWaText ? 'Copied!' : 'Copy WA Text'}</span>
+              </button>
             </div>
           </div>
         )}

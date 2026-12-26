@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import AdBanner from '@/components/AdBanner';
-import { Article, CommentItem, incrementArticleViews, formatTimeAgo, fetchCommentsForArticle, saveCommentToSupabase } from '@/lib/newsData';
+import { Article, CommentItem, incrementArticleViews, formatTimeAgo, saveCommentToSupabase } from '@/lib/newsData';
 import { OFFICIAL_WHATSAPP_LINK, OFFICIAL_X_URL } from '@/lib/siteConfig';
 import { 
   Heart, MessageSquare, Share2, Eye, Clock, Send, Check, UserCheck, ShieldCheck, 
@@ -52,12 +52,6 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
     if (article.commentsList && article.commentsList.length > 0) {
       setComments(article.commentsList);
     }
-
-    fetchCommentsForArticle(article.slug).then((fetched) => {
-      if (fetched && fetched.length > 0) {
-        setComments(fetched);
-      }
-    });
 
     if (!hasIncrementedRef.current) {
       hasIncrementedRef.current = true;
@@ -313,54 +307,30 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
               </span>
             </div>
           </div>
-
-          {/* Mobile Quick Action Row */}
-          <div className="flex lg:hidden items-center justify-between gap-2 pb-1">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleLike}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                  hasLiked
-                    ? 'bg-wbn-cobalt text-white border-wbn-cobalt'
-                    : 'bg-slate-50 text-slate-700 border-slate-200'
-                }`}
-              >
-                <Heart className={`w-3.5 h-3.5 ${hasLiked ? 'fill-current' : ''}`} />
-                <span>{likesCount}</span>
-              </button>
-              <a
-                href="#comments"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200"
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>{comments.length}</span>
-              </a>
-            </div>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
-            </button>
-          </div>
         </header>
 
         {/* Featured Main Image(s) - Without Captions */}
         {article.secondImageUrl ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden shadow-md">
-              <Image src={article.imageUrl} alt={article.title} fill className="object-cover" priority />
+            <div className="relative h-64 sm:h-80 rounded-xl overflow-hidden shadow-sm border border-stone-200/80">
+              <Image src={article.imageUrl} alt={article.title} fill className="object-cover object-top" priority />
               <WBNBadge />
             </div>
-            <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden shadow-md">
-              <Image src={article.secondImageUrl} alt={`${article.title} - secondary`} fill className="object-cover" priority />
+            <div className="relative h-64 sm:h-80 rounded-xl overflow-hidden shadow-sm border border-stone-200/80">
+              <Image src={article.secondImageUrl} alt={`${article.title} - secondary`} fill className="object-cover object-top" priority />
               <WBNBadge />
             </div>
           </div>
         ) : (
-          <div className="relative h-64 sm:h-96 rounded-2xl overflow-hidden shadow-md">
-            <Image src={article.imageUrl} alt={article.title} fill className="object-cover" priority />
+          <div className="relative rounded-xl overflow-hidden shadow-sm border border-stone-200/80 bg-stone-100">
+            <Image
+              src={article.imageUrl}
+              alt={article.title}
+              width={1200}
+              height={750}
+              className="w-full h-auto max-h-[520px] object-cover object-top"
+              priority
+            />
             <WBNBadge />
           </div>
         )}
@@ -380,21 +350,22 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
                 {inlinePhotos.map(({ img, galleryIdx }) => (
                   <figure
                     key={galleryIdx}
-                    className="my-7 group cursor-pointer space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 transition-all hover:shadow-md hover:border-slate-300"
+                    className="my-7 group cursor-pointer space-y-2 bg-[#F7F5F0] border border-stone-200/90 rounded-xl p-2.5 transition-all hover:shadow-md hover:border-stone-300"
                     onClick={() => setSelectedGalleryIndex(galleryIdx)}
                   >
-                    <div className="relative h-60 sm:h-80 w-full rounded-lg overflow-hidden bg-slate-200">
+                    <div className="relative w-full rounded-lg overflow-hidden bg-stone-200">
                       <Image
                         src={img.url}
                         alt={img.caption || `Story photo ${galleryIdx + 1}`}
-                        fill
-                        className="object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        width={1200}
+                        height={800}
+                        className="w-full h-auto max-h-[540px] object-cover object-top group-hover:scale-[1.01] transition-transform duration-300"
                       />
                       <WBNBadge />
                     </div>
 
                     {img.caption && (
-                      <figcaption className="text-xs text-slate-600 font-medium leading-relaxed px-1.5 pt-1 border-t border-slate-200/70">
+                      <figcaption className="text-xs text-stone-600 font-medium leading-relaxed px-1.5 pt-1 border-t border-stone-200/80">
                         {img.caption}
                       </figcaption>
                     )}

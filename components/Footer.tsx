@@ -43,7 +43,7 @@ export default function Footer({ onSelectCategory }: FooterProps) {
               Sections
             </h4>
             <ul className="space-y-2.5">
-              {CATEGORIES.filter((c) => !c.hidden).slice(1, 7).map((c) => (
+              {CATEGORIES.filter((c) => !c.hidden && c.name !== 'Discover').map((c) => (
                 <li key={c.name}>
                   {onSelectCategory ? (
                     <button

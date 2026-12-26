@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Header from '@/components/Header';
 import AdminHeaderBar from '@/components/admin/AdminHeaderBar';
+import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { useAdminArticles } from '@/lib/useAdminArticles';
+import { buildWhatsAppShareMessage, buildWhatsAppShareUrl } from '@/lib/draftsData';
 import { SITE_URL } from '@/lib/siteConfig';
 import {
   FileText,
@@ -17,6 +19,9 @@ import {
   Star,
   Layers,
   Filter,
+  Sparkles,
+  Copy,
+  Check,
 } from 'lucide-react';
 
 export default function AdminAllArticlesPage() {
@@ -31,6 +36,7 @@ export default function AdminAllArticlesPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const categories = ['All', ...Array.from(new Set(articles.map((a) => a.category).filter(Boolean)))];
 
@@ -61,6 +67,11 @@ export default function AdminAllArticlesPage() {
             href: '/admin',
             label: '+ Create New Article',
             icon: <PlusCircle className="w-4 h-4" />,
+          }}
+          secondaryAction={{
+            href: '/admin/drafts',
+            label: 'AI Draft Queue',
+            icon: <Sparkles className="w-4 h-4" />,
           }}
           liveSiteLabel="Live Site"
           onLogout={logout}
@@ -193,6 +204,34 @@ export default function AdminAllArticlesPage() {
                   </div>
 
                   <div className="flex items-center gap-2 w-full sm:w-auto justify-end border-t sm:border-t-0 pt-2 sm:pt-0">
+                    <a
+                      href={buildWhatsAppShareUrl(art)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 rounded-xl transition-colors"
+                      title="Send to WhatsApp Group"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 fill-current" />
+                    </a>
+
+                    <button
+                      onClick={() => {
+                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                          navigator.clipboard.writeText(buildWhatsAppShareMessage(art));
+                          setCopiedSlug(art.slug);
+                          setTimeout(() => setCopiedSlug(null), 2000);
+                        }
+                      }}
+                      className="p-2 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors"
+                      title="Copy WhatsApp Share Message"
+                    >
+                      {copiedSlug === art.slug ? (
+                        <Check className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+
                     <button
                       onClick={() => toggleTopStory(art)}
                       className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-colors ${

@@ -382,42 +382,26 @@ export async function incrementArticleViews(slug: string): Promise<number> {
   }
 }
 
-export async function fetchCommentsForArticle(slug: string): Promise<CommentItem[]> {
-  if (!supabase) return [];
-
-  try {
-    const { data } = await supabase
-      .from('articles')
-      .select('comments_list')
-      .eq('slug', slug)
-      .maybeSingle();
-
-    if (data && Array.isArray(data.comments_list)) {
-      return data.comments_list;
-    }
-  } catch {
-    // Non-critical read; article props still provide initial comments
-  }
-
+export async function fetchCommentsForArticle(_slug: string): Promise<CommentItem[]> {
+  // Article rows fetched via `select('*')` already include comments if the column exists;
+  // avoids firing HTTP 400 queries against deployments without a `comments_list` column.
   return [];
 }
 
-export async function saveCommentToSupabase(slug: string, comment: CommentItem): Promise<boolean> {
+export async function saveCommentToSupabase(slug: string, _comment: CommentItem): Promise<boolean> {
   if (!supabase) return false;
 
   try {
     const { data: art } = await supabase
       .from('articles')
-      .select('comments_list, comments_count')
+      .select('comments_count')
       .eq('slug', slug)
       .maybeSingle();
-    const existingList = art?.comments_list || [];
     const newCount = (art?.comments_count || 0) + 1;
 
     await supabase
       .from('articles')
       .update({
-        comments_list: [comment, ...existingList],
         comments_count: newCount,
       })
       .eq('slug', slug);

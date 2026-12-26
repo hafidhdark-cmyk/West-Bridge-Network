@@ -98,7 +98,7 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F5F0] pb-16 lg:pb-0">
+    <div className="min-h-screen flex flex-col bg-[#F7F5F0] pb-24 lg:pb-0">
       <Header />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
@@ -124,11 +124,11 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
           <span className="text-stone-400 line-clamp-1">{article.title}</span>
         </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 relative items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 relative">
           <ArticleClientActions article={article} />
 
           {/* Desktop Right Rail */}
-          <aside className="lg:col-span-3 space-y-6 lg:sticky lg:top-28">
+          <aside className="lg:col-span-3 space-y-6 lg:sticky lg:top-28 lg:self-start">
             <div className="bg-[#08241E] text-white rounded-2xl p-5 border border-emerald-900/70 space-y-3.5">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center flex-shrink-0">
@@ -213,7 +213,7 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
                       src={story.imageUrl}
                       alt={story.title}
                       fill
-                      className="object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-500"
+                      className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
                   <span className="block text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#1D4ED8]">

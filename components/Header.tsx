@@ -61,7 +61,7 @@ export default function Header({
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md text-[#0B1120] border-b border-stone-200/90">
+    <header className="sticky top-0 z-50 bg-white text-[#0B1120] border-b border-stone-200 shadow-[0_1px_2px_rgba(11,17,32,0.03)]">
       {/* Main Masthead Row */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Desktop Centered Newspaper Masthead */}
@@ -128,8 +128,8 @@ export default function Header({
                   <span className="font-bold text-[28px] text-[#0B1120] font-editorial-heading leading-none tracking-[-0.02em]">
                     West Bridge News
                   </span>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.26em] text-stone-500 mt-1">
-                    Journalistic Integrity &amp; Speed
+                  <span className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#1D4ED8] mt-1">
+                    West Africa Bureau
                   </span>
                 </div>
               </a>
@@ -148,8 +148,8 @@ export default function Header({
                   <span className="font-bold text-[28px] text-[#0B1120] font-editorial-heading leading-none tracking-[-0.02em]">
                     West Bridge News
                   </span>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.26em] text-stone-500 mt-1">
-                    Journalistic Integrity &amp; Speed
+                  <span className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#1D4ED8] mt-1">
+                    West Africa Bureau
                   </span>
                 </div>
               </Link>

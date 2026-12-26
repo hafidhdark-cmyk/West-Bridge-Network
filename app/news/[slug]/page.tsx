@@ -17,20 +17,21 @@ export async function generateMetadata({ params }: ArticleDetailPageProps): Prom
   const slug = params?.slug || '';
   const article = await getArticleBySlug(slug);
 
-  const pageTitle = article ? `${article.title} | ${SITE_NAME}` : `${SITE_NAME} | Journalistic Integrity & Speed`;
+  const rawTitle = article ? article.title : 'Journalistic Integrity & Speed';
+  const fullSocialTitle = article ? `${article.title} | ${SITE_NAME}` : `${SITE_NAME} | Journalistic Integrity & Speed`;
   const pageDescription = article?.summary || 'Read top journalistic reports, breaking news, and investigative coverage across West Africa on West Bridge News.';
   const canonicalUrl = `${SITE_URL}/news/${slug}`;
   const ogImageUrl = `${SITE_URL}/api/og-image.jpg?slug=${slug}`;
 
   return {
     metadataBase: new URL(SITE_URL),
-    title: pageTitle,
+    title: rawTitle,
     description: pageDescription,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: pageTitle,
+      title: fullSocialTitle,
       description: pageDescription,
       url: canonicalUrl,
       siteName: 'West Bridge News',
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: ArticleDetailPageProps): Prom
     },
     twitter: {
       card: 'summary_large_image',
-      title: pageTitle,
+      title: fullSocialTitle,
       description: pageDescription,
       images: [ogImageUrl],
       site: '@WestBridgeNet',

@@ -1,0 +1,22 @@
+name: Automated News Drafts (Gemini)
+
+on:
+  schedule:
+    # Runs automatically every 3 hours (UTC)
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+jobs:
+  fetch-news-drafts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger WBN Auto-News Draft Queue
+        run: |
+          if [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "CRON_SECRET repository secret is not set. Add it in GitHub -> Settings -> Secrets -> Actions."
+            exit 1
+          fi
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "https://westbridgenews.com/api/auto-news?max=5"
+          echo ""
