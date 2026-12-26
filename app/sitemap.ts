@@ -1,16 +1,19 @@
-import { MetadataRoute } from 'next';
-import { fetchArticlesFromSupabase } from '@/lib/newsData';
+import type { MetadataRoute } from 'next';
+import { fetchAdminArticleSummariesFromSupabase } from '@/lib/newsData';
 import { SITE_URL } from '@/lib/siteConfig';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 3600;
+export const revalidate = 600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const articles = await fetchArticlesFromSupabase(500);
+  // Uses lightweight metadata-only query (omitting heavy `content` & base64 images)
+  // so Postgres never times out when Googlebot / Bingbot crawl all 500+ article URLs.
+  const articles = await fetchAdminArticleSummariesFromSupabase(500);
+  const now = new Date();
 
   const articleUrls: MetadataRoute.Sitemap = articles.map((art) => ({
     url: `${SITE_URL}/news/${art.slug}`,
-    lastModified: art.createdAtRaw ? new Date(art.createdAtRaw) : new Date(),
+    lastModified: art.createdAtRaw ? new Date(art.createdAtRaw) : now,
     changeFrequency: 'daily',
     priority: 0.9,
   }));
@@ -18,33 +21,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     {
       url: SITE_URL,
-      lastModified: new Date(),
-      changeFrequency: 'always',
+      lastModified: now,
+      changeFrequency: 'hourly',
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/about`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: `${SITE_URL}/contact`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
       url: `${SITE_URL}/privacy`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: 'monthly',
-      priority: 0.6,
+      priority: 0.5,
     },
     {
       url: `${SITE_URL}/terms`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: 'monthly',
-      priority: 0.6,
+      priority: 0.5,
     },
     ...articleUrls,
   ];

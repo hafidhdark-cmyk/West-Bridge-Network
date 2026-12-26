@@ -68,39 +68,81 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
   const slug = params?.slug;
   const initialArticle = await getArticleBySlug(slug);
 
+  const articleUrl = initialArticle ? `${SITE_URL}/news/${initialArticle.slug}` : `${SITE_URL}/news/${slug}`;
+  const articleWordCount = initialArticle?.content
+    ? initialArticle.content.split(/\s+/).filter(Boolean).length
+    : undefined;
+
   const jsonLdArticle = initialArticle
     ? {
         '@context': 'https://schema.org',
-        '@type': 'NewsArticle',
-        headline: initialArticle.title,
-        description: initialArticle.summary,
-        image: [initialArticle.imageUrl || `${SITE_URL}/logo.png`],
-        datePublished: initialArticle.createdAtRaw || new Date().toISOString(),
-        dateModified: initialArticle.createdAtRaw || new Date().toISOString(),
-        copyrightYear: 2026,
-        copyrightNotice: '© 2026 West Bridge News (WBN). All Rights Reserved.',
-        copyrightHolder: {
-          '@type': 'Organization',
-          name: SITE_NAME,
-          url: SITE_URL,
-        },
-        author: {
-          '@type': 'Organization',
-          name: SITE_NAME,
-          url: SITE_URL,
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: SITE_NAME,
-          logo: {
-            '@type': 'ImageObject',
-            url: `${SITE_URL}/logo.png`,
+        '@graph': [
+          {
+            '@type': 'NewsArticle',
+            '@id': `${articleUrl}#article`,
+            headline: initialArticle.title,
+            description: initialArticle.summary,
+            articleSection: initialArticle.category,
+            wordCount: articleWordCount,
+            inLanguage: 'en',
+            isAccessibleForFree: true,
+            image: [
+              initialArticle.imageUrl && initialArticle.imageUrl.startsWith('https://')
+                ? initialArticle.imageUrl
+                : `${SITE_URL}/api/og-image.jpg?slug=${initialArticle.slug}`,
+            ],
+            datePublished: initialArticle.createdAtRaw || new Date().toISOString(),
+            dateModified: initialArticle.createdAtRaw || new Date().toISOString(),
+            copyrightYear: 2026,
+            copyrightNotice: '© 2026 West Bridge News (WBN). All Rights Reserved.',
+            copyrightHolder: { '@id': `${SITE_URL}/#organization` },
+            author: {
+              '@type': 'NewsMediaOrganization',
+              '@id': `${SITE_URL}/#organization`,
+              name: SITE_NAME,
+              url: SITE_URL,
+            },
+            publisher: {
+              '@type': 'NewsMediaOrganization',
+              '@id': `${SITE_URL}/#organization`,
+              name: SITE_NAME,
+              logo: {
+                '@type': 'ImageObject',
+                url: `${SITE_URL}/icon.png`,
+                width: 512,
+                height: 512,
+              },
+            },
+            mainEntityOfPage: {
+              '@type': 'WebPage',
+              '@id': articleUrl,
+            },
           },
-        },
-        'mainEntityOfPage': {
-          '@type': 'WebPage',
-          '@id': `${SITE_URL}/news/${initialArticle.slug}`,
-        },
+          {
+            '@type': 'BreadcrumbList',
+            '@id': `${articleUrl}#breadcrumb`,
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: SITE_URL,
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: initialArticle.category,
+                item: `${SITE_URL}/?category=${encodeURIComponent(initialArticle.category)}`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: initialArticle.title,
+                item: articleUrl,
+              },
+            ],
+          },
+        ],
       }
     : null;
 

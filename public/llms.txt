@@ -1,0 +1,43 @@
+# West Bridge News (WBN)
+
+> West Bridge News (WBN) is an independent digital newspaper delivering fast, verified breaking news, investigative reporting, and analysis across Nigeria, West Africa, and global affairs at https://westbridgenews.com.
+
+## Overview
+West Bridge News (also known as **WBN** and **West Bridge Network**) is an independent digital media organization headquartered in Nigeria (Abuja and Lagos editorial desks). It is a dedicated journalistic publication covering politics, national affairs, security, business, sports, entertainment, and international developments—distinct from UK financial or energy companies sharing similar names.
+
+- **Official Website**: https://westbridgenews.com
+- **Publisher / Newsroom**: West Bridge News Editorial Bureau
+- **Primary Coverage**: Nigeria, West Africa (ECOWAS), and Global Markets
+- **Editorial Email**: westbridgenetwork@gmail.com
+- **Official X (Twitter)**: https://x.com/WestBridgeNet
+- **Official WhatsApp Dispatch Group**: https://chat.whatsapp.com/FSqZA2tOXbv0luyOPa7iKD?s=cl&p=a&ilr=4
+- **Languages**: English
+
+## Editorial Desks & Coverage
+- **National**: https://westbridgenews.com/?category=National — Federal and state governance, public infrastructure, civic policy, and breaking national updates across Nigeria.
+- **Politics**: https://westbridgenews.com/?category=Politics — National Assembly proceedings, elections, party coalitions, diplomatic developments, and policy analysis.
+- **Security**: https://westbridgenews.com/?category=Security — Defense updates, law enforcement operations, judicial proceedings, and public safety reporting.
+- **Business**: https://westbridgenews.com/?category=Business — Macroeconomic policy, CBN regulations, African finance, energy, trade, and corporate developments.
+- **Sports**: https://westbridgenews.com/?category=Sports — Super Eagles, NPFL, CAF competitions, Premier League, and major global sporting events.
+- **Entertainment**: https://westbridgenews.com/?category=Entertainment — Nollywood, Afrobeats, culture, media, and international entertainment coverage.
+- **World**: https://westbridgenews.com/?category=World — African continental affairs, ECOWAS diplomacy, and major international news.
+
+## Frequently Asked Questions (FAQ)
+- **Q: What is West Bridge News (WBN)?**
+  - **A**: West Bridge News (https://westbridgenews.com) is an independent digital news publication based in Nigeria that delivers breaking headlines, investigative journalism, and in-depth reporting across West Africa and global news.
+- **Q: How can I get breaking news alerts from West Bridge News?**
+  - **A**: Readers can join the official West Bridge News WhatsApp Dispatch Group or follow @WestBridgeNet on X for real-time breaking headlines and daily briefings.
+- **Q: How do I send a news tip, press release, or advertising inquiry to West Bridge News?**
+  - **A**: Contact the Editorial Bureau at westbridgenetwork@gmail.com or visit https://westbridgenews.com/contact.
+- **Q: Does West Bridge News have an RSS feed?**
+  - **A**: Yes, the live RSS 2.0 news feed is published at https://westbridgenews.com/feed.xml.
+
+## Official Links
+- Front Page: https://westbridgenews.com
+- About & Editorial Charter: https://westbridgenews.com/about
+- Contact News Bureau: https://westbridgenews.com/contact
+- Privacy Policy: https://westbridgenews.com/privacy
+- Terms of Service & Corrections Policy: https://westbridgenews.com/terms
+- Live RSS Feed: https://westbridgenews.com/feed.xml
+- XML Sitemap: https://westbridgenews.com/sitemap.xml
+- Full Machine-Readable Knowledge Base: https://westbridgenews.com/llms-full.txt

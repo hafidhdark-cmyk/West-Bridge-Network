@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
-import { fetchArticlesFromSupabase } from '@/lib/newsData';
+import { fetchArticleCardsFromSupabase } from '@/lib/newsData';
 import { SITE_NAME, SITE_URL } from '@/lib/siteConfig';
 
+export const dynamic = 'force-dynamic';
+
+function escapeXmlAttr(url: string): string {
+  return url
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 export async function GET() {
-  const articles = await fetchArticlesFromSupabase(50);
+  const articles = await fetchArticleCardsFromSupabase(50);
 
   const feedItemsXml = articles
     .map((art) => {
@@ -12,6 +22,10 @@ export async function GET() {
         : new Date().toUTCString();
 
       const articleUrl = `${SITE_URL}/news/${art.slug}`;
+      const safeImage =
+        art.imageUrl && art.imageUrl.startsWith('https://')
+          ? `<media:content url="${escapeXmlAttr(art.imageUrl)}" medium="image" />`
+          : '';
 
       return `
     <item>
@@ -21,7 +35,7 @@ export async function GET() {
       <description><![CDATA[${art.summary}]]></description>
       <category><![CDATA[${art.category}]]></category>
       <pubDate>${pubDate}</pubDate>
-      ${art.imageUrl ? `<media:content url="${art.imageUrl}" medium="image" />` : ''}
+      ${safeImage}
     </item>`;
     })
     .join('');
@@ -31,7 +45,7 @@ export async function GET() {
   <channel>
     <title>${SITE_NAME} | Live News Feed</title>
     <link>${SITE_URL}</link>
-    <description>Premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa.</description>
+    <description>Independent West Africa and global news bureau delivering breaking headlines, politics, business, security, and sports reports.</description>
     <language>en-us</language>
     <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml" />
     ${feedItemsXml}

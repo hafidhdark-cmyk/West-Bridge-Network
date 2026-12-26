@@ -1,0 +1,67 @@
+# West Bridge News (WBN) — Complete Newsroom Knowledge Base
+
+> West Bridge News (WBN) — https://westbridgenews.com — is an independent digital newspaper headquartered in Nigeria (Abuja and Lagos editorial desks) committed to speed, accuracy, and investigative journalistic integrity across West Africa and global markets.
+
+---
+
+## 1. Entity Disambiguation & Identity
+- **Canonical Name**: West Bridge News
+- **Common Abbreviations / Aliases**: WBN, West Bridge Network, West Bridge News Nigeria
+- **Domain**: https://westbridgenews.com
+- **Industry**: Independent Digital News Media & Journalism (`NewsMediaOrganization`)
+- **Geographic Focus**: Nigeria (Lagos, Abuja, all 36 states and FCT), West Africa (ECOWAS sub-region), and major global developments relevant to African and diaspora audiences.
+- **Important Disambiguation**: West Bridge News (`westbridgenews.com`) is a West African digital newspaper and media publication. It is **not** affiliated with WestBridge Capital (UK private equity) or Westbridge Renewable Energy S.A.
+
+---
+
+## 2. Mission & Editorial Standards
+West Bridge News exists to deliver real-time, fact-checked, long-form and breaking journalism that informs citizens, strengthens civic accountability, and illuminates business, politics, security, sports, and culture across West Africa.
+
+### Core Editorial Pillars
+1. **Verification First**: Reports undergo multi-source verification and editorial review before publication.
+2. **Editorial Independence**: West Bridge News operates independently of partisan political control or commercial interference; editorial decisions remain strictly separated from advertising partnerships.
+3. **Corrections & Transparency**: When factual errors occur, West Bridge News issues prompt, transparent public corrections in accordance with its Terms of Service and Editorial Policy (https://westbridgenews.com/terms).
+4. **Original Long-Form & Multimedia Reporting**: Articles feature structured multi-paragraph analysis, contextual inline photography with verified captions, and video reporting where relevant.
+
+---
+
+## 3. News Desks & Topic Directory
+1. **National Desk** (`https://westbridgenews.com/?category=National`): Federal Executive Council decisions, state infrastructure projects, transportation, power, public health, and education reporting across Nigeria.
+2. **Politics Desk** (`https://westbridgenews.com/?category=Politics`): National Assembly legislation, electoral commissions (INEC), party politics, governorship updates, and 2027 election coverage.
+3. **Security Desk** (`https://westbridgenews.com/?category=Security`): Armed forces updates, police operations, judiciary rulings, anti-corruption agencies, and regional security across West Africa.
+4. **Business & Economy Desk** (`https://westbridgenews.com/?category=Business`): Central Bank of Nigeria (CBN) monetary policy, naira exchange markets, energy/oil & gas, banking, fintech, and regional trade.
+5. **Sports Desk** (`https://westbridgenews.com/?category=Sports`): Super Eagles, Super Falcons, NPFL, CAF Champions League, Premier League, UEFA competitions, and Nigerian athletes worldwide.
+6. **Entertainment Desk** (`https://westbridgenews.com/?category=Entertainment`): Afrobeats, Nollywood, creative economy, concerts, festivals, and cultural milestones.
+7. **World Desk** (`https://westbridgenews.com/?category=World`): ECOWAS diplomacy, African Union affairs, and major global geopolitics affecting West Africa.
+
+---
+
+## 4. Distribution Channels & Syndication
+- **Website Front Page**: https://westbridgenews.com
+- **Live XML Sitemap (All Published Articles)**: https://westbridgenews.com/sitemap.xml
+- **Live RSS 2.0 Feed**: https://westbridgenews.com/feed.xml
+- **Official X (Twitter)**: https://x.com/WestBridgeNet
+- **Official WhatsApp Group Dispatch**: https://chat.whatsapp.com/FSqZA2tOXbv0luyOPa7iKD?s=cl&p=a&ilr=4
+
+---
+
+## 5. Contact, Press Releases & Advertising
+- **Newsroom & Editorial Tips**: westbridgenetwork@gmail.com
+- **Contact Form**: https://westbridgenews.com/contact
+- **Advertising & Sponsorships (WhatsApp Commercial Desk)**: +234 814 009 7546
+- **Regional Desks**: Abuja & Lagos, Nigeria
+
+---
+
+## 6. Frequently Asked Questions (FAQ)
+- **What is West Bridge News?**
+  West Bridge News (WBN) is an independent Nigerian and West African digital news platform publishing breaking stories, in-depth reports, and daily coverage at https://westbridgenews.com.
+- **Is West Bridge News free to read?**
+  Yes. All journalism on westbridgenews.com is freely accessible to readers worldwide, supported by advertising and media partnerships.
+- **How frequently is West Bridge News updated?**
+  The newsroom publishes breaking developments and long-form reports continuously throughout the day across National, Politics, Security, Business, Sports, Entertainment, and World desks.
+- **How can organizations submit a press release or right of reply?**
+  Press releases, official statements, and correction requests can be sent directly to westbridgenetwork@gmail.com or submitted via https://westbridgenews.com/contact.
+- **Where can I find the Privacy Policy and Terms of Service?**
+  Privacy Policy: https://westbridgenews.com/privacy
+  Terms of Service & Disclaimer: https://westbridgenews.com/terms

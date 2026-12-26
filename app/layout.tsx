@@ -2,13 +2,18 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import {
   ADSENSE_CLIENT_ID,
+  BUREAU_EMAIL,
   OFFICIAL_WHATSAPP_LINK,
+  OFFICIAL_X_URL,
   SITE_NAME,
   SITE_URL,
 } from '@/lib/siteConfig';
 
+const SITE_DESCRIPTION =
+  'West Bridge News (WBN) delivers fast, verified breaking news, investigative politics, business, security, and sports across Nigeria and West Africa.';
+
 export const viewport: Viewport = {
-  themeColor: '#0F172A',
+  themeColor: '#0B1120',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -17,28 +22,48 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} | Journalistic Integrity & Speed`,
+    default: `${SITE_NAME} | Independent West Africa & Global News`,
     template: `%s | ${SITE_NAME}`,
   },
-  description:
-    'West Bridge News (WBN) is a premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa and global news.',
+  description: SITE_DESCRIPTION,
   keywords: [
     'West Bridge News',
     'WBN News',
+    'West Bridge Network',
     'Nigeria News',
-    'West Africa Headlines',
-    'Breaking News',
+    'West Africa Breaking News',
+    'Nigerian Politics',
+    'Nigerian Business & Economy',
     'African Tech',
-    'ECOWAS',
-    'African Business',
+    'ECOWAS News',
     'Super Eagles',
+    'NPFL',
     'Nollywood',
-    'Security',
-    'Lifestyle',
+    'Security Updates Nigeria',
   ],
-  authors: [{ name: `${SITE_NAME} Editorial Bureau` }],
+  authors: [{ name: `${SITE_NAME} Editorial Bureau`, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
+  category: 'news',
+  applicationName: SITE_NAME,
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: 'default',
+  },
+  formatDetection: {
+    telephone: true,
+    date: false,
+    address: false,
+    email: true,
+    url: true,
+  },
+  alternates: {
+    canonical: SITE_URL,
+    types: {
+      'application/rss+xml': `${SITE_URL}/feed.xml`,
+    },
+  },
   other: {
     'google-adsense-account': ADSENSE_CLIENT_ID,
   },
@@ -61,32 +86,34 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: SITE_URL,
     siteName: SITE_NAME,
-    title: `${SITE_NAME} | Journalistic Integrity & Speed`,
-    description:
-      'Premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa.',
+    title: `${SITE_NAME} | Independent West Africa & Global News`,
+    description: SITE_DESCRIPTION,
     images: [
       {
-        url: `${SITE_URL}/logo.png`,
-        width: 800,
-        height: 800,
-        alt: `${SITE_NAME} Logo`,
+        url: `${SITE_URL}/icon.png`,
+        width: 512,
+        height: 512,
+        alt: `${SITE_NAME} Official Logo`,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE_NAME} | Journalistic Integrity & Speed`,
-    description:
-      'Premier digital news platform committed to speed, accuracy, and investigative integrity across West Africa.',
-    images: [`${SITE_URL}/logo.png`],
+    site: '@WestBridgeNet',
+    creator: '@WestBridgeNet',
+    title: `${SITE_NAME} | Independent West Africa & Global News`,
+    description: SITE_DESCRIPTION,
+    images: [`${SITE_URL}/icon.png`],
   },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-48x48.png', type: 'image/png', sizes: '48x48' },
       { url: '/android-chrome-192x192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icon.png', type: 'image/png', sizes: '512x512' },
     ],
-    apple: [{ url: '/apple-touch-icon.png' }],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
@@ -95,26 +122,106 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const jsonLdOrg = {
+  const jsonLdGraph = {
     '@context': 'https://schema.org',
-    '@type': 'NewsMediaOrganization',
-    name: SITE_NAME,
-    url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    sameAs: [OFFICIAL_WHATSAPP_LINK],
-    publishingPrinciples: `${SITE_URL}/#editorial-policy`,
-  };
-
-  const jsonLdWebSite = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: SITE_NAME,
-    url: SITE_URL,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${SITE_URL}/?q={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
+    '@graph': [
+      {
+        '@type': 'NewsMediaOrganization',
+        '@id': `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        alternateName: ['WBN', 'West Bridge Network', 'West Bridge News Nigeria'],
+        url: SITE_URL,
+        description: SITE_DESCRIPTION,
+        email: BUREAU_EMAIL,
+        logo: {
+          '@type': 'ImageObject',
+          '@id': `${SITE_URL}/#logo`,
+          url: `${SITE_URL}/icon.png`,
+          contentUrl: `${SITE_URL}/icon.png`,
+          width: 512,
+          height: 512,
+          caption: SITE_NAME,
+        },
+        image: { '@id': `${SITE_URL}/#logo` },
+        sameAs: [OFFICIAL_X_URL, OFFICIAL_WHATSAPP_LINK],
+        areaServed: ['Nigeria', 'West Africa', 'Global'],
+        publishingPrinciples: `${SITE_URL}/about`,
+        correctionsPolicy: `${SITE_URL}/terms`,
+        actionableFeedbackPolicy: `${SITE_URL}/contact`,
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            email: BUREAU_EMAIL,
+            contactType: 'editorial desk',
+            availableLanguage: ['English'],
+          },
+          {
+            '@type': 'ContactPoint',
+            telephone: '+2348140097546',
+            contactType: 'advertising and partnerships',
+            availableLanguage: ['English'],
+          },
+        ],
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: SITE_NAME,
+        alternateName: 'WBN',
+        description: SITE_DESCRIPTION,
+        inLanguage: 'en',
+        publisher: {
+          '@id': `${SITE_URL}/#organization`,
+        },
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${SITE_URL}/?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${SITE_URL}/#faq`,
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'What is West Bridge News (WBN)?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'West Bridge News (WBN), published at westbridgenews.com, is an independent digital newspaper headquartered in Nigeria covering breaking national affairs, politics, security, business, sports, entertainment, and global news across West Africa.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'What news categories does West Bridge News cover?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'West Bridge News covers National affairs, Politics, Security, Business and Economy, Sports (Super Eagles, NPFL, CAF, Premier League), Entertainment, and World news.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'How can I receive live breaking news alerts from West Bridge News?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Readers can join the official West Bridge News WhatsApp Dispatch Group or follow @WestBridgeNet on X for real-time headlines and daily West Africa briefings.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'How do I contact West Bridge News or submit a press release?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: `You can reach the West Bridge News editorial bureau by email at ${BUREAU_EMAIL} or through the Contact News Bureau page at ${SITE_URL}/contact.`,
+            },
+          },
+        ],
+      },
+    ],
   };
 
   return (
@@ -122,15 +229,17 @@ export default function RootLayout({
       <head>
         <meta name="google-site-verification" content="8H9PnX15pMnyrklgt50-6imvO_AzOTI2A_q56z7hnMU" />
         <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={`${SITE_NAME} RSS Feed`}
+          href={`${SITE_URL}/feed.xml`}
+        />
         <script
           async
           src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
           crossOrigin="anonymous"
         />
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
-        <link rel="icon" href="/android-chrome-192x192.png" type="image/png" sizes="192x192" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -139,11 +248,7 @@ export default function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrg) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebSite) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdGraph) }}
         />
       </head>
       <body className="antialiased bg-[#F7F5F0] text-[#0B1120] font-sans selection:bg-blue-600/15 selection:text-blue-950">
