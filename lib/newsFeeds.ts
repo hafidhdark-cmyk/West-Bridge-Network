@@ -3,6 +3,7 @@ export interface NewsFeedSource {
   url: string;
   defaultCategory: string;
   region: 'Nigeria' | 'Africa' | 'Global';
+  tier: 'viral' | 'election' | 'sports' | 'business';
 }
 
 export interface RawFeedItem {
@@ -14,74 +15,98 @@ export interface RawFeedItem {
   sourceName: string;
   defaultCategory: string;
   imageUrls: string[];
+  tier?: 'viral' | 'election' | 'sports' | 'business';
 }
 
+export const DEFAULT_WATCHLIST_TOPICS = [
+  'VeryDarkMan Nigeria',
+  'Yul Edochie Nigeria',
+  'Davido Wizkid Burna Boy Nigeria',
+  'Nollywood new movie Nigeria',
+  'Nigeria 2027 election Tinubu Atiku Peter Obi',
+  'Super Eagles Osimhen Nigeria',
+];
+
 export const NEWS_FEED_SOURCES: NewsFeedSource[] = [
+  // Tier 1: Nigerian Youth Viral Gist, Celebrity Sagas, Nollywood & Pop Culture
+  {
+    name: 'GistReel',
+    url: 'https://www.gistreel.com/feed/',
+    defaultCategory: 'Entertainment',
+    region: 'Nigeria',
+    tier: 'viral',
+  },
+  {
+    name: 'YabaleftOnline',
+    url: 'https://www.yabaleftonline.ng/feed/',
+    defaultCategory: 'Entertainment',
+    region: 'Nigeria',
+    tier: 'viral',
+  },
+  {
+    name: 'Legit.ng',
+    url: 'https://www.legit.ng/rss/all.rss',
+    defaultCategory: 'Entertainment',
+    region: 'Nigeria',
+    tier: 'viral',
+  },
+  {
+    name: 'BellaNaija',
+    url: 'https://www.bellanaija.com/feed/',
+    defaultCategory: 'Entertainment',
+    region: 'Nigeria',
+    tier: 'viral',
+  },
+  {
+    name: 'NotJustOk',
+    url: 'https://notjustok.com/feed/',
+    defaultCategory: 'Entertainment',
+    region: 'Nigeria',
+    tier: 'viral',
+  },
+  // Tier 2: 2027 Election Heat & Major Nigerian Breaking News
+  {
+    name: 'Daily Post',
+    url: 'https://dailypost.ng/feed/',
+    defaultCategory: 'Politics',
+    region: 'Nigeria',
+    tier: 'election',
+  },
   {
     name: 'Channels TV',
     url: 'https://www.channelstv.com/feed/',
-    defaultCategory: 'National',
+    defaultCategory: 'Politics',
     region: 'Nigeria',
+    tier: 'election',
   },
   {
     name: 'Premium Times',
     url: 'https://www.premiumtimesng.com/feed',
     defaultCategory: 'Politics',
     region: 'Nigeria',
-  },
-  {
-    name: 'Vanguard Nigeria',
-    url: 'https://www.vanguardngr.com/feed/',
-    defaultCategory: 'National',
-    region: 'Nigeria',
-  },
-  {
-    name: 'Daily Trust',
-    url: 'https://dailytrust.com/feed/',
-    defaultCategory: 'Security',
-    region: 'Nigeria',
+    tier: 'election',
   },
   {
     name: 'Punch Nigeria',
     url: 'https://punchng.com/feed/',
     defaultCategory: 'National',
     region: 'Nigeria',
+    tier: 'election',
+  },
+  // Tier 3: High-Engagement Football & Youth Economy
+  {
+    name: 'BBC Sport',
+    url: 'https://feeds.bbci.co.uk/sport/football/rss.xml',
+    defaultCategory: 'Sports',
+    region: 'Global',
+    tier: 'sports',
   },
   {
     name: 'Nairametrics',
     url: 'https://nairametrics.com/feed/',
     defaultCategory: 'Business',
     region: 'Nigeria',
-  },
-  {
-    name: 'TechCabal',
-    url: 'https://techcabal.com/feed/',
-    defaultCategory: 'Tech',
-    region: 'Africa',
-  },
-  {
-    name: 'BBC Africa',
-    url: 'https://feeds.bbci.co.uk/news/world/africa/rss.xml',
-    defaultCategory: 'World',
-    region: 'Africa',
-  },
-  {
-    name: 'Al Jazeera',
-    url: 'https://www.aljazeera.com/xml/rss/all.xml',
-    defaultCategory: 'World',
-    region: 'Global',
-  },
-  {
-    name: 'BBC Sport',
-    url: 'https://feeds.bbci.co.uk/sport/football/rss.xml',
-    defaultCategory: 'Sports',
-    region: 'Global',
-  },
-  {
-    name: 'BBC Entertainment',
-    url: 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml',
-    defaultCategory: 'Entertainment',
-    region: 'Global',
+    tier: 'business',
   },
 ];
 
@@ -227,6 +252,7 @@ function parseRssXml(xml: string, source: NewsFeedSource, maxPerFeed = 4): RawFe
       sourceName: source.name,
       defaultCategory: source.defaultCategory,
       imageUrls,
+      tier: source.tier,
     });
   }
 
@@ -364,25 +390,172 @@ export async function enrichFeedItemFromSourcePage(item: RawFeedItem): Promise<R
 }
 
 /**
- * Fetches all configured RSS feeds in parallel and interleaves stories round-robin
- * so every automated run covers multiple regions and categories evenly.
+ * Queries Bing News RSS for live breaking stories matching a specific celebrity,
+ * viral saga, or 2027 election keyword, unwrapping direct publisher URLs for scraping.
  */
-export async function fetchDiverseFeedCandidates(): Promise<{
+export async function fetchTopicRadarCandidates(
+  topicQuery: string,
+  maxItems = 8
+): Promise<RawFeedItem[]> {
+  const cleanQuery = topicQuery.trim();
+  if (!cleanQuery) return [];
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FEED_TIMEOUT_MS);
+
+  try {
+    const searchStr = /nigeria/i.test(cleanQuery) ? cleanQuery : `${cleanQuery} Nigeria`;
+    const rssUrl = `https://www.bing.com/news/search?q=${encodeURIComponent(searchStr)}&format=rss`;
+
+    const res = await fetch(rssUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': BROWSER_USER_AGENT,
+        Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+      },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const itemMatches = Array.from(xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi));
+    const items: RawFeedItem[] = [];
+    const seenUrls = new Set<string>();
+
+    const inferredCategory = /election|tinubu|atiku|obi|wike|inec|senate|governor|pdp|apc|adc/i.test(
+      cleanQuery
+    )
+      ? 'Politics'
+      : /osimhen|super eagles|football|premier league|npfl|afcon|caf/i.test(cleanQuery)
+        ? 'Sports'
+        : 'Entertainment';
+
+    const inferredTier: RawFeedItem['tier'] =
+      inferredCategory === 'Politics'
+        ? 'election'
+        : inferredCategory === 'Sports'
+          ? 'sports'
+          : 'viral';
+
+    for (const match of itemMatches) {
+      if (items.length >= maxItems) break;
+      const block = match[1];
+      const title = stripHtmlTags(extractTagContent(block, 'title'));
+      const rawLink = decodeHtmlEntities(extractTagContent(block, 'link')).trim();
+      const description = stripHtmlTags(extractTagContent(block, 'description'));
+      const pubDate = extractTagContent(block, 'pubDate') || new Date().toISOString();
+      const sourceName =
+        stripHtmlTags(extractTagContent(block, 'News:Source')) || 'Nigeria News Wire';
+
+      if (!title || !rawLink) continue;
+
+      let directUrl = rawLink;
+      try {
+        const parsed = new URL(rawLink);
+        const unwrapped = parsed.searchParams.get('url');
+        if (unwrapped && unwrapped.startsWith('https://')) {
+          directUrl = unwrapped;
+        }
+      } catch {
+        continue;
+      }
+
+      if (!directUrl.startsWith('https://')) continue;
+      if (/youtube\.com|youtu\.be|tiktok\.com|headtopics\.com|msn\.com/i.test(directUrl)) continue;
+
+      const normUrl = directUrl.replace(/\/+$/, '');
+      if (seenUrls.has(normUrl)) continue;
+      seenUrls.add(normUrl);
+
+      items.push({
+        title,
+        link: directUrl,
+        description: description.slice(0, 600),
+        fullText: description.slice(0, 4500),
+        publishedAt: pubDate,
+        sourceName,
+        defaultCategory: inferredCategory,
+        imageUrls: [],
+        tier: inferredTier,
+      });
+    }
+
+    return items;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Fetches all configured Nigerian viral, 2027 election, and sports RSS feeds in parallel
+ * alongside rotating hot-watchlist radar searches, interleaving candidates so viral pop
+ * culture and election stories lead every batch.
+ */
+export async function fetchDiverseFeedCandidates(focusTopic?: string): Promise<{
   feedsSucceeded: number;
   items: RawFeedItem[];
 }> {
-  const results = await Promise.all(
-    NEWS_FEED_SOURCES.map(async (source) => {
-      const items = await fetchSingleFeed(source);
-      return { source, items };
-    })
-  );
+  // Focused Topic Hunt mode (e.g. "VeryDarkMan", "Yul Edochie", "2027 Election")
+  if (focusTopic && focusTopic.trim().length > 0) {
+    const query = focusTopic.trim();
+    const [radarItems, feedBuckets] = await Promise.all([
+      fetchTopicRadarCandidates(query, 10),
+      Promise.all(NEWS_FEED_SOURCES.map((source) => fetchSingleFeed(source))),
+    ]);
 
-  const nonEmptyBuckets = results
-    .map((r) => r.items)
-    .filter((bucket) => bucket.length > 0);
+    const tokens = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 3);
 
-  // Interleave round-robin so we get 1 top story from each source before taking a 2nd
+    const matchingFromRss = feedBuckets
+      .flat()
+      .filter((item) => {
+        const hay = `${item.title} ${item.description}`.toLowerCase();
+        return tokens.some((t) => hay.includes(t));
+      });
+
+    const combined: RawFeedItem[] = [];
+    const seen = new Set<string>();
+    for (const item of [...radarItems, ...matchingFromRss]) {
+      const key = item.link.replace(/\/+$/, '');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      combined.push(item);
+    }
+
+    return {
+      feedsSucceeded: feedBuckets.filter((b) => b.length > 0).length + (radarItems.length > 0 ? 1 : 0),
+      items: combined,
+    };
+  }
+
+  // Standard priority run: all 11 RSS feeds + 2 rotating watchlist radar queries
+  const hourSlot = Math.floor(Date.now() / (1000 * 60 * 60 * 3));
+  const radarTopicA = DEFAULT_WATCHLIST_TOPICS[hourSlot % DEFAULT_WATCHLIST_TOPICS.length];
+  const radarTopicB = DEFAULT_WATCHLIST_TOPICS[(hourSlot + 2) % DEFAULT_WATCHLIST_TOPICS.length];
+
+  const [rssResults, radarA, radarB] = await Promise.all([
+    Promise.all(
+      NEWS_FEED_SOURCES.map(async (source) => {
+        const items = await fetchSingleFeed(source);
+        return { source, items };
+      })
+    ),
+    fetchTopicRadarCandidates(radarTopicA, 4),
+    fetchTopicRadarCandidates(radarTopicB, 4),
+  ]);
+
+  const nonEmptyBuckets: RawFeedItem[][] = [];
+  if (radarA.length > 0) nonEmptyBuckets.push(radarA);
+  if (radarB.length > 0) nonEmptyBuckets.push(radarB);
+  for (const r of rssResults) {
+    if (r.items.length > 0) nonEmptyBuckets.push(r.items);
+  }
+
+  // Interleave round-robin across viral, watchlist radar, election, and sports buckets
   const interleaved: RawFeedItem[] = [];
   const seenLinks = new Set<string>();
   const maxDepth = Math.max(0, ...nonEmptyBuckets.map((b) => b.length));

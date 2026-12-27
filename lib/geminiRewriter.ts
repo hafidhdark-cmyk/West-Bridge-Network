@@ -38,6 +38,10 @@ interface GeminiVisionAuditJson {
   }>;
 }
 
+interface GeminiStorySelectionJson {
+  selectedIndices?: number[];
+}
+
 interface DownloadedImage {
   candidate: PhotoCandidate;
   mimeType: string;
@@ -351,6 +355,91 @@ async function verifyAndPlaceInlinePhotosWithVision(params: {
 }
 
 /**
+ * Fast Gemini "Viral Audience Editor" pass: scores incoming headlines for Nigerian youth
+ * readership (ages 18–35) and picks the highest-engagement priority mix:
+ * - ~60% Viral Nigerian Celebrity / Influencer Sagas / Nollywood / Afrobeats / Online Drama
+ * - ~20% Hot 2027 Nigerian Election & Major Political Clashes
+ * - ~20% Big Sports (Super Eagles / Premier League) or High-Impact Youth/Economy News
+ * Rejects boring routine MoUs, minor bureaucratic updates, and AdSense-unsafe content.
+ */
+export async function selectTopStoriesWithGemini(
+  candidates: RawFeedItem[],
+  maxPick: number,
+  apiKey: string,
+  focusTopic?: string
+): Promise<RawFeedItem[]> {
+  if (candidates.length <= maxPick) {
+    return candidates;
+  }
+
+  const pool = candidates.slice(0, 36);
+  const numberedList = pool
+    .map(
+      (item, idx) =>
+        `${idx + 1}. [${item.tier || 'general'} | ${item.sourceName}] ${item.title} — ${item.description.slice(0, 120)}`
+    )
+    .join('\n');
+
+  const selectionInstructions = focusTopic
+    ? [
+        `You are the Viral Audience Editor for West Bridge News (Nigerian youth ages 18–35).`,
+        `The editor specifically requested stories about: "${focusTopic}".`,
+        `Pick the ${maxPick} MOST RELEVANT, freshest, non-duplicate, AdSense-safe stories directly about "${focusTopic}" from the numbered list below.`,
+        `Avoid duplicate angles of the exact same event if distinct updates exist.`,
+      ]
+    : [
+        `You are the Viral Audience Editor for West Bridge News targeting Nigerian youth (ages 18–35) on WhatsApp and mobile.`,
+        `Pick the EXACT ${maxPick} most clickable, shareable, WhatsApp-forwardable stories from the list below using this STRICT PRIORITY MIX:`,
+        `- Priority 1 (~60%, e.g. 3 out of 5): Viral Nigerian celebrity sagas, influencer clashes (e.g. VeryDarkMan, Yul Edochie, BBNaija, Davido, Wizkid, Burna Boy), Nollywood movie releases, relationship/social-media drama, and trending X/Instagram stories.`,
+        `- Priority 2 (~20%, e.g. 1 out of 5): High-heat 2027 Nigerian election developments, Tinubu/Atiku/Peter Obi/Wike clashes, coalitions, or major political drama.`,
+        `- Priority 3 (~20%, e.g. 1 out of 5): Big Football (Super Eagles, Osimhen, Premier League/Champions League) OR major youth-impact Nigerian economy/tech/campus news.`,
+        `HARD REJECT: Boring routine press releases ("Governor inspects road", "Ministry signs MoU", "Committee holds inaugural meeting"), minor foreign trivia Nigerians won't care about, explicit/graphic violence, or AdSense-unsafe hate/adult content.`,
+        `NEVER pick two stories covering the exact same event.`,
+      ];
+
+  const prompt = [
+    ...selectionInstructions,
+    '',
+    `Return ONLY valid JSON: {"selectedIndices":[1, 4, 7]} with up to ${maxPick} 1-based integers.`,
+    '',
+    'Candidate Headlines:',
+    numberedList,
+  ].join('\n');
+
+  try {
+    const { data } = await callGeminiPartsJson<GeminiStorySelectionJson>(
+      [{ text: prompt }],
+      apiKey,
+      { temperature: 0.2, maxOutputTokens: 300 }
+    );
+
+    const chosen: RawFeedItem[] = [];
+    const seenIdx = new Set<number>();
+
+    for (const rawNum of data.selectedIndices || []) {
+      const idx = Number(rawNum) - 1;
+      if (idx >= 0 && idx < pool.length && !seenIdx.has(idx)) {
+        seenIdx.add(idx);
+        chosen.push(pool[idx]);
+      }
+      if (chosen.length >= maxPick) break;
+    }
+
+    // Top up gracefully if Gemini returned fewer than maxPick
+    for (let i = 0; i < pool.length && chosen.length < maxPick; i++) {
+      if (!seenIdx.has(i)) {
+        seenIdx.add(i);
+        chosen.push(pool[i]);
+      }
+    }
+
+    return chosen;
+  } catch {
+    return pool.slice(0, maxPick);
+  }
+}
+
+/**
  * Full 3-stage editorial pipeline:
  * 1) Rewrites the enriched source report into a 12–16 paragraph (~1,000–1,300 word) WBN feature
  *    and extracts exact search queries for the story's key real-world entities.
@@ -363,24 +452,40 @@ export async function rewriteStoryWithGemini(
   item: RawFeedItem,
   apiKey: string
 ): Promise<RewrittenDraftPayload> {
+  const isViralOrEntertainment =
+    item.tier === 'viral' || item.defaultCategory.toLowerCase() === 'entertainment';
+
+  const storyBeatGuidance = isViralOrEntertainment
+    ? [
+        '2. STRUCTURE OF THE REPORT (VIRAL CULTURE / ENTERTAINMENT / ONLINE SAGA):',
+        '   - Paragraphs 1–2: Compelling, scroll-stopping lead explaining what just sparked the buzz on Instagram, X, or Nollywood/Afrobeats right now.',
+        '   - Paragraphs 3–6: Complete breakdown of the claims, viral clips/posts, official responses, and key figures involved (grounded strictly in the source facts).',
+        '   - Paragraphs 7–10: The backstory and timeline—how this relationship, rivalry, project, or saga evolved over time so readers get full context.',
+        '   - Paragraphs 11–13: How Nigerian netizens, fans, and industry observers are reacting across social media, plus wider cultural or industry impact.',
+        '   - Paragraphs 14–16: What fans and observers are watching next as the story unfolds.',
+      ]
+    : [
+        '2. STRUCTURE OF THE REPORT:',
+        '   - Paragraphs 1–2: Authoritative breaking lead covering the core event, key figures, dates, numbers, and immediate significance.',
+        '   - Paragraphs 3–6: Detailed breakdown of official statements, specific facts, chronology, and key stakeholders mentioned in the source material.',
+        '   - Paragraphs 7–10: Broader regional, historical, political (e.g. 2027 election dynamics), sporting, or economic context explaining why this matters to young Nigerians and West Africa.',
+        '   - Paragraphs 11–13: On-the-ground implications, citizen/fan/market impact, reactions, and challenges ahead.',
+        '   - Paragraphs 14–16: Forward-looking outlook, next milestones, and what readers should watch next.',
+      ];
+
   const prompt = [
-    'You are a Senior Correspondent and Investigative Editor at West Bridge News (WBN), an authoritative flagship digital newspaper covering Nigeria, West Africa, and global affairs.',
-    'Write a comprehensive, deeply reported, publication-grade long-form news report based on the source reporting below.',
+    'You are a Senior Editor at West Bridge News (WBN), Nigeria and West Africa’s modern digital newsroom for engaged youth and general readers.',
+    'Write a comprehensive, deeply engaging, publication-grade long-form report based on the source reporting below.',
     '',
-    'STRICT EDITORIAL REQUIREMENTS:',
-    '1. LENGTH & DEPTH: Write between 12 and 16 substantial, rich journalistic paragraphs (approximately 950 to 1,300 words total). Each paragraph should be 3 to 5 full, well-crafted sentences — NEVER a short summary.',
-    '2. STRUCTURE OF THE REPORT:',
-    '   - Paragraphs 1–2: Authoritative breaking lead covering the core event, key figures, dates, numbers, and immediate significance.',
-    '   - Paragraphs 3–6: Detailed breakdown of official statements, specific facts, chronology, and key stakeholders mentioned in the source material.',
-    '   - Paragraphs 7–10: Broader regional, historical, political, sporting, or economic context explaining why this development matters.',
-    '   - Paragraphs 11–13: On-the-ground implications, citizen/fan/market impact, reactions, and challenges ahead.',
-    '   - Paragraphs 14–16: Forward-looking outlook, next milestones, and what readers should watch next.',
-    '3. ORIGINALITY & INTEGRITY: Rewrite 100% in fresh West Bridge News prose (never copy sentences verbatim). Do NOT fabricate direct quotes or fake statistics.',
-    '4. HEADLINE & SUMMARY: Title must be sharp, authoritative, title-case (no ALL CAPS). Summary must be 2 compelling editorial sentences (140–240 characters).',
+    'STRICT EDITORIAL & ADSENSE SAFETY REQUIREMENTS:',
+    '1. LENGTH & DEPTH: Write between 12 and 16 substantial, vivid journalistic paragraphs (approximately 950 to 1,300 words total). Each paragraph should be 3 to 5 crisp, readable sentences — NEVER a short summary.',
+    ...storyBeatGuidance,
+    '3. ORIGINALITY, LIBEL & ADSENSE SAFETY: Rewrite 100% in fresh West Bridge News prose (never copy sentences verbatim). Do NOT fabricate quotes or fake statistics. For unverified claims, celebrity disputes, or social media allegations, ALWAYS use safe journalistic attribution ("allegedly", "claimed in a viral post", "sparked debate online", "according to reports") to protect against defamation and remain 100% compliant with Google AdSense Publisher Policies (no explicit, graphic, or hateful language).',
+    '4. HEADLINE & SUMMARY: Title must be sharp, punchy, WhatsApp-shareable, and title-case (no spammy ALL CAPS). Summary must be 2 compelling editorial sentences (140–240 characters).',
     `5. CATEGORY: Pick the single best category strictly from this list: ${VALID_CATEGORIES.join(', ')}.`,
     '6. PHOTO DISCOVERY QUERIES (CRITICAL):',
-    '   - "sameStoryQuery": A concise 4 to 6 word news search query for THIS EXACT breaking story (e.g., "Sone Aluko Ipswich Town Brentford" or "Atiku Abubakar ADC 2027").',
-    '   - "entityQueries": An array of 3 to 4 exact Wikipedia-searchable real-world people, stadiums/venues, institutions, or cities directly named in this story (e.g., ["Sone Aluko", "Portman Road", "Brentford Community Stadium"] or ["Atiku Abubakar", "National Assembly of Nigeria", "Abuja"]). Never include generic words like "news" or "politics".',
+    '   - "sameStoryQuery": A concise 4 to 6 word news search query for THIS EXACT story (e.g., "VeryDarkMan Instagram drama Nigeria" or "Atiku Abubakar 2027 election").',
+    '   - "entityQueries": An array of 3 to 4 exact Wikipedia-searchable real-world people, celebrities, clubs, stadiums, institutions, or cities directly named in this story (e.g., ["Davido", "Lagos", "Nollywood"] or ["Atiku Abubakar", "National Assembly of Nigeria", "Abuja"]). Never include generic words like "news" or "drama".',
     '',
     'Return ONLY valid JSON matching this exact schema:',
     '{"title":"string","category":"string","summary":"string","paragraphs":["string"],"sameStoryQuery":"string","entityQueries":["string"]}',

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ADMIN_COOKIE_NAME, isValidAdminSessionToken } from '@/lib/adminAuth';
 import { enrichFeedItemFromSourcePage, fetchDiverseFeedCandidates } from '@/lib/newsFeeds';
-import { rewriteStoryWithGemini } from '@/lib/geminiRewriter';
+import { rewriteStoryWithGemini, selectTopStoriesWithGemini } from '@/lib/geminiRewriter';
 import { fetchExistingDraftSourceUrls, insertDraftToSupabase } from '@/lib/draftsData';
 
 export const dynamic = 'force-dynamic';
@@ -49,21 +49,27 @@ async function runAutoNewsPipeline(request: NextRequest) {
 
   const requestedMax = Number(request.nextUrl.searchParams.get('max') || 5);
   const maxDrafts = Math.max(1, Math.min(Number.isFinite(requestedMax) ? requestedMax : 5, 8));
+  const focusTopic = request.nextUrl.searchParams.get('topic')?.trim() || '';
 
-  const { feedsSucceeded, items } = await fetchDiverseFeedCandidates();
+  const { feedsSucceeded, items } = await fetchDiverseFeedCandidates(focusTopic || undefined);
   if (items.length === 0) {
     return NextResponse.json({
       ok: true,
+      focusTopic: focusTopic || undefined,
       feedsSucceeded,
       candidatesFound: 0,
       skippedDuplicates: 0,
       createdCount: 0,
       createdDrafts: [],
-      errors: ['No feed items could be fetched at this moment.'],
+      errors: [
+        focusTopic
+          ? `No fresh news stories found right now for "${focusTopic}".`
+          : 'No feed items could be fetched at this moment.',
+      ],
     });
   }
 
-  const candidateSlice = items.slice(0, 30);
+  const candidateSlice = items.slice(0, 40);
   const { existingUrls, tableMissing, error: checkError } = await fetchExistingDraftSourceUrls(
     candidateSlice.map((item) => item.link)
   );
@@ -85,7 +91,14 @@ async function runAutoNewsPipeline(request: NextRequest) {
 
   const freshItems = candidateSlice.filter((item) => !existingUrls.has(item.link));
   const skippedDuplicates = candidateSlice.length - freshItems.length;
-  const targets = freshItems.slice(0, maxDrafts);
+
+  // Smart Viral Audience Editor selects the highest-engagement youth + 2027 election priority mix
+  const targets = await selectTopStoriesWithGemini(
+    freshItems,
+    maxDrafts,
+    geminiApiKey,
+    focusTopic || undefined
+  );
 
   const results = await Promise.all(
     targets.map(async (item) => {
