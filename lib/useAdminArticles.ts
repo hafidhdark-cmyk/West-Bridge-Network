@@ -46,8 +46,7 @@ export function useAdminArticles(limit = 20, summaryOnly = false) {
     await loadArticles();
   };
 
-  const deleteArticle = async (id: string, slug: string, confirmMessage = 'Are you sure you want to delete this article?') => {
-    if (!confirm(confirmMessage)) return;
+  const deleteArticle = async (id: string, slug: string) => {
     setDeletingId(id);
     setArticles((prev) => prev.filter((a) => a.id !== id && a.slug !== slug));
     await deleteArticleFromSupabase(id, slug);

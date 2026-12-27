@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import AdminHeaderBar from '@/components/admin/AdminHeaderBar';
 import GalleryPhotosSection from '@/components/admin/GalleryPhotosSection';
+import ConfirmDeleteModal from '@/components/admin/ConfirmDeleteModal';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { CATEGORIES } from '@/lib/categories';
 import { SITE_URL } from '@/lib/siteConfig';
@@ -102,6 +103,7 @@ export default function AdminDraftQueuePage() {
 
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [discardingId, setDiscardingId] = useState<string | null>(null);
+  const [pendingDiscardDraft, setPendingDiscardDraft] = useState<ArticleDraft | null>(null);
   const [topStoryFlags, setTopStoryFlags] = useState<Record<string, boolean>>({});
   const [breakingFlags, setBreakingFlags] = useState<Record<string, boolean>>({});
 
@@ -232,10 +234,13 @@ export default function AdminDraftQueuePage() {
     await markAllApprovedDraftsSharedInSupabase();
   };
 
-  const handleDiscard = async (draft: ArticleDraft) => {
-    if (!confirm('Discard this draft? The bot will skip this source link on future runs.')) {
-      return;
-    }
+  const handleDiscard = (draft: ArticleDraft) => {
+    setPendingDiscardDraft(draft);
+  };
+
+  const confirmDiscardDraft = async () => {
+    if (!pendingDiscardDraft) return;
+    const draft = pendingDiscardDraft;
     setDiscardingId(draft.id);
     const res = await discardDraftInSupabase(draft.id);
     if (res.success) {
@@ -245,6 +250,7 @@ export default function AdminDraftQueuePage() {
       setFetchNotice({ type: 'error', text: res.error || 'Could not discard draft.' });
     }
     setDiscardingId(null);
+    setPendingDiscardDraft(null);
   };
 
   const handleSaveEdit = async () => {
@@ -878,6 +884,18 @@ export default function AdminDraftQueuePage() {
           </div>
         )}
       </main>
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingDiscardDraft)}
+        title="Discard This Draft?"
+        itemHeadline={pendingDiscardDraft?.title}
+        itemCategory={pendingDiscardDraft?.category}
+        description="This draft will be removed from your queue, and the automated fetcher will skip this source link on future runs."
+        confirmLabel="Discard Draft"
+        isBusy={Boolean(pendingDiscardDraft && discardingId === pendingDiscardDraft.id)}
+        onCancel={() => setPendingDiscardDraft(null)}
+        onConfirm={confirmDiscardDraft}
+      />
     </div>
   );
 }

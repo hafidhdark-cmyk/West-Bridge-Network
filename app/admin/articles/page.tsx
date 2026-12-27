@@ -4,8 +4,10 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Header from '@/components/Header';
 import AdminHeaderBar from '@/components/admin/AdminHeaderBar';
+import ConfirmDeleteModal from '@/components/admin/ConfirmDeleteModal';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { useAdminArticles } from '@/lib/useAdminArticles';
+import type { Article } from '@/lib/newsData';
 import { buildWhatsAppShareMessage, buildWhatsAppShareUrl } from '@/lib/draftsData';
 import { SITE_URL } from '@/lib/siteConfig';
 import {
@@ -37,6 +39,7 @@ export default function AdminAllArticlesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [pendingDeleteArticle, setPendingDeleteArticle] = useState<Article | null>(null);
 
   const categories = ['All', ...Array.from(new Set(articles.map((a) => a.category).filter(Boolean)))];
 
@@ -254,9 +257,7 @@ export default function AdminAllArticlesPage() {
                     </a>
 
                     <button
-                      onClick={() =>
-                        deleteArticle(art.id, art.slug, 'Are you sure you want to delete this news article?')
-                      }
+                      onClick={() => setPendingDeleteArticle(art)}
                       disabled={deletingId === art.id}
                       className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                       title="Delete Article"
@@ -270,6 +271,22 @@ export default function AdminAllArticlesPage() {
           )}
         </div>
       </main>
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingDeleteArticle)}
+        title="Delete Published Article?"
+        itemHeadline={pendingDeleteArticle?.title}
+        itemCategory={pendingDeleteArticle?.category}
+        description="This story will be permanently removed from westbridgenews.com and your Supabase database. This action cannot be undone."
+        confirmLabel="Delete Permanently"
+        isBusy={Boolean(pendingDeleteArticle && deletingId === pendingDeleteArticle.id)}
+        onCancel={() => setPendingDeleteArticle(null)}
+        onConfirm={async () => {
+          if (!pendingDeleteArticle) return;
+          await deleteArticle(pendingDeleteArticle.id, pendingDeleteArticle.slug);
+          setPendingDeleteArticle(null);
+        }}
+      />
     </div>
   );
 }

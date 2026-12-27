@@ -7,6 +7,7 @@ import AdminHeaderBar from '@/components/admin/AdminHeaderBar';
 import ImageUploadField from '@/components/admin/ImageUploadField';
 import GalleryPhotosSection from '@/components/admin/GalleryPhotosSection';
 import VideoUploadSection from '@/components/admin/VideoUploadSection';
+import ConfirmDeleteModal from '@/components/admin/ConfirmDeleteModal';
 import { CATEGORIES } from '@/lib/categories';
 import { DEFAULT_ARTICLE_IMAGE, SITE_NAME, SITE_URL } from '@/lib/siteConfig';
 import { saveArticleToSupabase, Article, GalleryImage } from '@/lib/newsData';
@@ -63,6 +64,7 @@ export default function AdminPage() {
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [busyCount, setBusyCount] = useState(0);
+  const [pendingDeleteArticle, setPendingDeleteArticle] = useState<Article | null>(null);
 
   const handleBusyChange = (busy: boolean) => {
     setBusyCount((prev) => Math.max(0, prev + (busy ? 1 : -1)));
@@ -451,7 +453,7 @@ export default function AdminPage() {
                           </button>
 
                           <button
-                            onClick={() => deleteArticle(art.id, art.slug)}
+                            onClick={() => setPendingDeleteArticle(art)}
                             disabled={deletingId === art.id}
                             className="text-slate-400 hover:text-red-600 p-1 transition-colors ml-1"
                             title="Delete Article"
@@ -479,6 +481,22 @@ export default function AdminPage() {
           </div>
         </div>
       </main>
+
+      <ConfirmDeleteModal
+        open={Boolean(pendingDeleteArticle)}
+        title="Delete Published Article?"
+        itemHeadline={pendingDeleteArticle?.title}
+        itemCategory={pendingDeleteArticle?.category}
+        description="This story will be permanently removed from westbridgenews.com and your Supabase database. This action cannot be undone."
+        confirmLabel="Delete Permanently"
+        isBusy={Boolean(pendingDeleteArticle && deletingId === pendingDeleteArticle.id)}
+        onCancel={() => setPendingDeleteArticle(null)}
+        onConfirm={async () => {
+          if (!pendingDeleteArticle) return;
+          await deleteArticle(pendingDeleteArticle.id, pendingDeleteArticle.slug);
+          setPendingDeleteArticle(null);
+        }}
+      />
     </div>
   );
 }
