@@ -21,6 +21,7 @@ export default function robots(): MetadataRoute.Robots {
           'Googlebot',
           'Googlebot-News',
           'Mediapartners-Google',
+          'Google-Display-Ads-Bot',
           'Applebot',
           'Applebot-Extended',
           'Bingbot',

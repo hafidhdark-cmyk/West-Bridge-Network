@@ -88,7 +88,12 @@ export default function Footer({ onSelectCategory }: FooterProps) {
               </li>
               <li>
                 <Link href="/terms" className="hover:text-white transition-colors">
-                  Terms of Service &amp; Disclaimer
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link href="/disclaimer" className="hover:text-white transition-colors">
+                  Disclaimer
                 </Link>
               </li>
               <li className="pt-1">
@@ -142,6 +147,9 @@ export default function Footer({ onSelectCategory }: FooterProps) {
             </Link>
             <Link href="/terms" className="hover:text-stone-300 transition-colors">
               Terms
+            </Link>
+            <Link href="/disclaimer" className="hover:text-stone-300 transition-colors">
+              Disclaimer
             </Link>
           </div>
         </div>

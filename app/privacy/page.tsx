@@ -2,13 +2,13 @@ import React from 'react';
 import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { BUREAU_EMAIL, SITE_URL } from '@/lib/siteConfig';
-import { Shield, Lock, Eye, CheckCircle2 } from 'lucide-react';
+import { BUREAU_EMAIL, SITE_NAME, SITE_URL } from '@/lib/siteConfig';
+import { Shield, Lock, Eye, CheckCircle2, Globe } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'West Bridge News (WBN) Privacy Policy explaining reader data protection, cookies usage, Google AdSense compliance, and reader rights.',
+    'West Bridge News (WBN) Privacy Policy explaining reader data protection, cookies usage, Google AdSense compliance, and opt-out rights.',
 };
 
 export default function PrivacyPage() {
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="font-editorial-mono text-xs text-stone-500">
-            Last Updated: August 2026 • West Bridge News (WBN)
+            Effective Date: December 2026 • {SITE_NAME} (WBN)
           </p>
         </header>
 
@@ -39,58 +39,98 @@ export default function PrivacyPage() {
               <span>1. Information We Collect</span>
             </h2>
             <p>
-              West Bridge News (&quot;WBN&quot;, &quot;we&quot;, &quot;our&quot;) operates <strong>https://westbridgenews.com</strong>. We collect zero personal data from casual readers unless voluntarily provided through newsroom inquiries, comment submissions, or email subscriptions.
+              West Bridge News (&quot;WBN&quot;, &quot;we&quot;, &quot;our&quot;) operates <strong>{SITE_URL}</strong>. We do not collect personal information from casual readers unless voluntarily provided through newsroom inquiries, comment submissions, or email correspondence.
             </p>
             <p>
-              Automated analytical log data collected when accessing our site includes your device Internet Protocol (IP) address, browser type, operating system version, referring pages, time spent per article, and standard web request telemetry.
+              Standard technical log data automatically collected when accessing our site may include browser type, device category, referring pages, approximate regional location, timestamps, and anonymized IP telemetry used for security and performance.
             </p>
           </section>
 
           <section className="space-y-3 border-b border-stone-200/80 pb-6">
             <h2 className="text-xl font-bold text-[#0B1120] font-editorial-heading flex items-center gap-2">
               <Eye className="w-4 h-4 text-[#1D4ED8]" />
-              <span>2. Cookies &amp; Advertising Partners (Google AdSense)</span>
+              <span>2. Google AdSense &amp; Third-Party Advertising Cookies</span>
             </h2>
             <p>
-              We partner with third-party advertising vendors, including <strong>Google AdSense</strong>, to serve relevant advertisements to our readers.
+              We partner with third-party advertising vendors, including <strong>Google AdSense</strong>, to support independent journalism on {SITE_NAME}:
             </p>
             <ul className="list-disc pl-5 space-y-2 text-stone-600">
               <li>
-                Third-party vendors, including Google, use cookies to serve ads based on a user&apos;s prior visits to West Bridge News or other websites across the Internet.
+                Third-party vendors, including Google, use cookies to serve ads based on a user&apos;s prior visits to {SITE_NAME} or other websites across the Internet.
               </li>
               <li>
-                Google&apos;s use of advertising cookies enables it and its partners to serve ads to users based on their visit to our site and/or other sites on the Internet.
+                Google&apos;s use of advertising cookies enables it and its partners to serve ads to visitors based on their visit to {SITE_NAME} and/or other sites on the Internet.
               </li>
               <li>
-                Users may opt out of personalized advertising by visiting Google&apos;s{' '}
-                <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" className="text-[#1D4ED8] underline">
-                  Ads Settings
-                </a>{' '}
-                or by opting out at{' '}
-                <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" className="text-[#1D4ED8] underline">
-                  www.aboutads.info
+                Visitors may opt out of personalized advertising at any time by visiting{' '}
+                <a
+                  href="https://myadcenter.google.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1D4ED8] underline font-semibold"
+                >
+                  Google Ads Settings (My Ad Center)
                 </a>.
+              </li>
+              <li>
+                Visitors may also opt out of third-party vendors&apos; use of cookies for personalized advertising by visiting{' '}
+                <a
+                  href="https://www.aboutads.info/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1D4ED8] underline font-semibold"
+                >
+                  www.aboutads.info
+                </a>{' '}
+                or{' '}
+                <a
+                  href="https://www.youronlinechoices.eu/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1D4ED8] underline font-semibold"
+                >
+                  Your Online Choices
+                </a>{' '}
+                (for EEA/UK visitors).
+              </li>
+              <li>
+                Third-party ad servers or ad networks may use cookies, JavaScript, or web beacons in their respective advertisements. {SITE_NAME} has no direct control over cookies placed by third-party advertisers.
               </li>
             </ul>
           </section>
 
           <section className="space-y-3 border-b border-stone-200/80 pb-6">
             <h2 className="text-xl font-bold text-[#0B1120] font-editorial-heading flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8]" />
-              <span>3. How We Use Information</span>
+              <Globe className="w-4 h-4 text-[#1D4ED8]" />
+              <span>3. Regional Privacy Rights (GDPR &amp; CCPA/CPRA)</span>
             </h2>
-            <p>Data collected is strictly used to:</p>
+            <p>
+              <strong>EEA, UK &amp; Switzerland (GDPR):</strong> Visitors from the European Economic Area, United Kingdom, and Switzerland have the right to access, correct, delete, or restrict the processing of their personal data, and to withdraw consent for non-essential or advertising cookies at any time via our cookie notice or browser settings.
+            </p>
+            <p>
+              <strong>California Residents (CCPA/CPRA):</strong> California residents may request disclosure or deletion of personal data and opt out of cross-context behavioral advertising using the opt-out links above or by contacting our bureau directly.
+            </p>
+          </section>
+
+          <section className="space-y-3 border-b border-stone-200/80 pb-6">
+            <h2 className="text-xl font-bold text-[#0B1120] font-editorial-heading flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#1D4ED8]" />
+              <span>4. How We Use Information &amp; Children&apos;s Privacy</span>
+            </h2>
             <ul className="list-disc pl-5 space-y-1.5 text-stone-600">
-              <li>Optimize website load speeds, CDN routing, and mobile responsiveness.</li>
-              <li>Analyze reader engagement across news categories to refine investigative reporting.</li>
-              <li>Detect and prevent security threats, bot attacks, and illegal traffic manipulation.</li>
-              <li>Respond to reader inquiries, press releases, and editorial feedback.</li>
+              <li>Optimize website load speeds, CDN delivery, and mobile reading ergonomics.</li>
+              <li>Understand readership interest across news desks to guide editorial reporting.</li>
+              <li>Detect and prevent security threats, automated abuse, and invalid ad activity.</li>
+              <li>Respond to reader tips, press releases, and correction requests.</li>
             </ul>
+            <p className="text-xs text-stone-500 pt-1">
+              {SITE_NAME} does not knowingly collect Personal Identifiable Information from children under the age of 13. If you believe a child has submitted personal data, contact us immediately and we will remove it promptly.
+            </p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-[#0B1120] font-editorial-heading">
-              4. Data Privacy Inquiries
+              5. Data Privacy Inquiries
             </h2>
             <p>
               If you have any questions regarding this Privacy Policy or your data rights, please contact our Editorial Bureau:

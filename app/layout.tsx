@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import {
-  ADSENSE_CLIENT_ID,
   BUREAU_EMAIL,
   OFFICIAL_WHATSAPP_LINK,
   OFFICIAL_X_URL,
@@ -63,9 +63,6 @@ export const metadata: Metadata = {
     types: {
       'application/rss+xml': `${SITE_URL}/feed.xml`,
     },
-  },
-  other: {
-    'google-adsense-account': ADSENSE_CLIENT_ID,
   },
   verification: {
     google: '8H9PnX15pMnyrklgt50-6imvO_AzOTI2A_q56z7hnMU',
@@ -228,7 +225,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <meta name="google-site-verification" content="8H9PnX15pMnyrklgt50-6imvO_AzOTI2A_q56z7hnMU" />
-        <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
+        <meta name="google-adsense-account" content="ca-pub-2586916860240984" />
         <link
           rel="alternate"
           type="application/rss+xml"
@@ -237,7 +234,7 @@ export default function RootLayout({
         />
         <script
           async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2586916860240984"
           crossOrigin="anonymous"
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -253,6 +250,7 @@ export default function RootLayout({
       </head>
       <body className="antialiased bg-[#F7F5F0] text-[#0B1120] font-sans selection:bg-blue-600/15 selection:text-blue-950">
         {children}
+        <CookieConsentBanner />
       </body>
     </html>
   );
