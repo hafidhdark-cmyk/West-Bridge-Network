@@ -168,13 +168,19 @@ export default function AdminDraftQueuePage() {
       );
       const modelNote = modelsUsed.length > 0 ? ` via ${modelsUsed.join(', ')}` : '';
       const topicLabel = cleanTopic ? ` for "${cleanTopic}"` : '';
+      const windowNote =
+        data.freshnessWindowHours === 48
+          ? ' (48h fallback — none in last 24h)'
+          : ' (last 24h)';
+      const staleNote =
+        data.skippedStalePages > 0 ? `, ${data.skippedStalePages} stale dropped` : '';
 
       const summaryText =
         data.createdCount > 0
-          ? `Added ${data.createdCount} fresh draft${data.createdCount === 1 ? '' : 's'}${topicLabel}${modelNote} from ${data.feedsSucceeded} sources (${data.skippedDuplicates} already seen).`
+          ? `Added ${data.createdCount} fresh draft${data.createdCount === 1 ? '' : 's'}${topicLabel}${windowNote}${modelNote} from ${data.feedsSucceeded} sources (${data.skippedDuplicates} already seen${staleNote}).`
           : cleanTopic
-            ? `No brand-new stories found right now for "${cleanTopic}" (${data.skippedDuplicates} already seen).`
-            : `Checked ${data.feedsSucceeded} feeds — all latest stories were already in your queue (${data.skippedDuplicates} skipped).`;
+            ? `No brand-new stories found for "${cleanTopic}" within the last 24–48 hours (${data.skippedDuplicates} already seen${staleNote}).`
+            : `Checked ${data.feedsSucceeded} feeds${windowNote} — all latest stories were already in your queue (${data.skippedDuplicates} skipped${staleNote}).`;
 
       setFetchNotice({ type: 'success', text: summaryText });
       if (cleanTopic) setTopicInput('');
@@ -353,7 +359,7 @@ export default function AdminDraftQueuePage() {
               </h3>
             </div>
             <span className="text-[11px] text-slate-500">
-              Auto-runs prioritize 3 Viral Gist + 1 Election + 1 Sports/Impact
+              Strict 24h news window (48h fallback only if empty) • Mix: 3 Viral + 1 Election + 1 Sports/Impact
             </span>
           </div>
 

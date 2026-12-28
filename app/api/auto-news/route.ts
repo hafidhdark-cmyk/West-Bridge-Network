@@ -51,25 +51,29 @@ async function runAutoNewsPipeline(request: NextRequest) {
   const maxDrafts = Math.max(1, Math.min(Number.isFinite(requestedMax) ? requestedMax : 5, 8));
   const focusTopic = request.nextUrl.searchParams.get('topic')?.trim() || '';
 
-  const { feedsSucceeded, items } = await fetchDiverseFeedCandidates(focusTopic || undefined);
+  const { feedsSucceeded, items, freshnessWindowHours } = await fetchDiverseFeedCandidates(
+    focusTopic || undefined
+  );
   if (items.length === 0) {
     return NextResponse.json({
       ok: true,
       focusTopic: focusTopic || undefined,
+      freshnessWindowHours,
       feedsSucceeded,
       candidatesFound: 0,
       skippedDuplicates: 0,
+      skippedStalePages: 0,
       createdCount: 0,
       createdDrafts: [],
       errors: [
         focusTopic
-          ? `No fresh news stories found right now for "${focusTopic}".`
-          : 'No feed items could be fetched at this moment.',
+          ? `No fresh news stories found for "${focusTopic}" within the last 24–48 hours.`
+          : 'No fresh news stories were found within the last 24–48 hours.',
       ],
     });
   }
 
-  const candidateSlice = items.slice(0, 40);
+  const candidateSlice = items.slice(0, 60);
   const { existingUrls, tableMissing, error: checkError } = await fetchExistingDraftSourceUrls(
     candidateSlice.map((item) => item.link)
   );
@@ -92,19 +96,43 @@ async function runAutoNewsPipeline(request: NextRequest) {
   const freshItems = candidateSlice.filter((item) => !existingUrls.has(item.link));
   const skippedDuplicates = candidateSlice.length - freshItems.length;
 
-  // Smart Viral Audience Editor selects the highest-engagement youth + 2027 election priority mix
-  const targets = await selectTopStoriesWithGemini(
+  // Smart Viral Audience Editor selects the freshest youth + 2027 election priority mix
+  // (request up to 2 extra backups in case any scraped source page proves older than the cutoff)
+  const rankedTargets = await selectTopStoriesWithGemini(
     freshItems,
-    maxDrafts,
+    Math.min(freshItems.length, maxDrafts + 2),
     geminiApiKey,
     focusTopic || undefined
   );
 
+  const primaryBatch = rankedTargets.slice(0, maxDrafts);
+  const backupBatch = rankedTargets.slice(maxDrafts);
+
+  const primaryEnriched = await Promise.all(
+    primaryBatch.map((item) => enrichFeedItemFromSourcePage(item, freshnessWindowHours))
+  );
+
+  let skippedStalePages = primaryEnriched.filter((item) => item.isStalePage).length;
+  const verifiedFreshTargets = primaryEnriched.filter((item) => !item.isStalePage);
+
+  if (verifiedFreshTargets.length < maxDrafts && backupBatch.length > 0) {
+    const backupEnriched = await Promise.all(
+      backupBatch.map((item) => enrichFeedItemFromSourcePage(item, freshnessWindowHours))
+    );
+    for (const candidate of backupEnriched) {
+      if (candidate.isStalePage) {
+        skippedStalePages++;
+        continue;
+      }
+      if (verifiedFreshTargets.length < maxDrafts) {
+        verifiedFreshTargets.push(candidate);
+      }
+    }
+  }
+
   const results = await Promise.all(
-    targets.map(async (item) => {
+    verifiedFreshTargets.map(async (enrichedItem) => {
       try {
-        // Fetch the actual source webpage first to capture the real cover photo, extra images, and full text
-        const enrichedItem = await enrichFeedItemFromSourcePage(item);
         const rewritten = await rewriteStoryWithGemini(enrichedItem, geminiApiKey);
         const inserted = await insertDraftToSupabase(rewritten);
 
@@ -124,12 +152,12 @@ async function runAutoNewsPipeline(request: NextRequest) {
         }
         return {
           ok: false as const,
-          error: `${item.sourceName}: ${inserted.error || 'DB insert failed'}`,
+          error: `${enrichedItem.sourceName}: ${inserted.error || 'DB insert failed'}`,
         };
       } catch (err: any) {
         return {
           ok: false as const,
-          error: `${item.sourceName}: ${err?.message || 'Rewrite failed'}`,
+          error: `${enrichedItem.sourceName}: ${err?.message || 'Rewrite failed'}`,
         };
       }
     })
@@ -144,9 +172,11 @@ async function runAutoNewsPipeline(request: NextRequest) {
 
   return NextResponse.json({
     ok: true,
+    freshnessWindowHours,
     feedsSucceeded,
     candidatesFound: candidateSlice.length,
     skippedDuplicates,
+    skippedStalePages,
     createdCount: createdDrafts.length,
     createdDrafts,
     errors,

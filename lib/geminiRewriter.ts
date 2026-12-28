@@ -2,7 +2,7 @@ import { CATEGORIES } from './categories';
 import { DEFAULT_ARTICLE_IMAGE } from './siteConfig';
 import { GalleryImage, serializeArticleMedia } from './newsData';
 import { gatherRelevantPhotoCandidates, PhotoCandidate } from './editorialImages';
-import type { RawFeedItem } from './newsFeeds';
+import { formatAgeLabel, type RawFeedItem } from './newsFeeds';
 
 export interface RewrittenDraftPayload {
   title: string;
@@ -373,26 +373,31 @@ export async function selectTopStoriesWithGemini(
   }
 
   const pool = candidates.slice(0, 36);
+  const nowUtc = new Date().toUTCString();
   const numberedList = pool
     .map(
       (item, idx) =>
-        `${idx + 1}. [${item.tier || 'general'} | ${item.sourceName}] ${item.title} — ${item.description.slice(0, 120)}`
+        `${idx + 1}. [${formatAgeLabel(item.publishedAt)} | ${item.tier || 'general'} | ${item.sourceName}] ${item.title} — ${item.description.slice(0, 120)}`
     )
     .join('\n');
 
   const selectionInstructions = focusTopic
     ? [
         `You are the Viral Audience Editor for West Bridge News (Nigerian youth ages 18–35).`,
-        `The editor specifically requested stories about: "${focusTopic}".`,
-        `Pick the ${maxPick} MOST RELEVANT, freshest, non-duplicate, AdSense-safe stories directly about "${focusTopic}" from the numbered list below.`,
+        `Current Date/Time (UTC): ${nowUtc}`,
+        `The editor specifically requested BREAKING/RECENT stories about: "${focusTopic}".`,
+        `Pick the ${maxPick} FRESHEST, MOST RELEVANT, non-duplicate, AdSense-safe stories directly about "${focusTopic}" from the numbered list below.`,
+        `FRESHNESS RULE: Strongly prefer stories posted within the last few hours over older ones. Reject any throwback, anniversary recap, or old saga that happened weeks/months ago.`,
         `Avoid duplicate angles of the exact same event if distinct updates exist.`,
       ]
     : [
         `You are the Viral Audience Editor for West Bridge News targeting Nigerian youth (ages 18–35) on WhatsApp and mobile.`,
-        `Pick the EXACT ${maxPick} most clickable, shareable, WhatsApp-forwardable stories from the list below using this STRICT PRIORITY MIX:`,
+        `Current Date/Time (UTC): ${nowUtc}`,
+        `Pick the EXACT ${maxPick} freshest, most clickable, shareable, WhatsApp-forwardable stories from the list below using this STRICT PRIORITY MIX:`,
         `- Priority 1 (~60%, e.g. 3 out of 5): Viral Nigerian celebrity sagas, influencer clashes (e.g. VeryDarkMan, Yul Edochie, BBNaija, Davido, Wizkid, Burna Boy), Nollywood movie releases, relationship/social-media drama, and trending X/Instagram stories.`,
         `- Priority 2 (~20%, e.g. 1 out of 5): High-heat 2027 Nigerian election developments, Tinubu/Atiku/Peter Obi/Wike clashes, coalitions, or major political drama.`,
         `- Priority 3 (~20%, e.g. 1 out of 5): Big Football (Super Eagles, Osimhen, Premier League/Champions League) OR major youth-impact Nigerian economy/tech/campus news.`,
+        `FRESHNESS RULE: Prioritize the most recent breaking developments from today (look at each story's age tag like "2h ago" or "5h ago"). HARD REJECT any throwback, "year in review", old recap, or recycled news from past weeks/months.`,
         `HARD REJECT: Boring routine press releases ("Governor inspects road", "Ministry signs MoU", "Committee holds inaugural meeting"), minor foreign trivia Nigerians won't care about, explicit/graphic violence, or AdSense-unsafe hate/adult content.`,
         `NEVER pick two stories covering the exact same event.`,
       ];
