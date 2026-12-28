@@ -88,6 +88,79 @@ function normalizeCategory(raw: string | undefined, fallback: string): string {
   return match || fallback;
 }
 
+/**
+ * Infers the true editorial desk strictly from story text so mixed-beat publishers
+ * (e.g. Legit.ng covering Peter Obi, NotJustOk covering Mbappé/Globe Soccer, Channels TV
+ * covering Adekunle Gold) never mislabel Politics/Sports as Entertainment or vice versa.
+ */
+export function resolveAccurateCategory(
+  title: string,
+  summaryOrDesc: string,
+  aiCategory: string | undefined,
+  fallbackCategory: string
+): string {
+  const normalized = normalizeCategory(aiCategory, fallbackCategory);
+  const hay = `${title} ${summaryOrDesc}`.toLowerCase();
+
+  const isPolitics =
+    /\b(2027\s+(?:election|presidential|re-election|race|poll|ticket)|presidential\s+(?:race|bid|election|candidate)|tinubu|peter\s+obi|atiku|wike|inec|national\s+assembly|senate\s+president|house\s+of\s+reps|asset\s+declaration|governorship|apc|pdp|labour\s+party|adc\s+targets|adc\s+rejects|impeachment|gubernatorial|senator\s+\w+|governor\s+\w+)\b/i.test(
+      hay
+    );
+
+  const isSports =
+    /\b(super\s+eagles|npfl|premier\s+league|champions\s+league|europa\s+league|afcon|fifa|caf\b|osimhen|mbapp[eé]|cristiano\s+ronaldo|lionel\s+messi|lamine\s+yamal|globe\s+soccer|ballon\s+d'?or|enyimba|kano\s+pillars|arsenal|chelsea|manchester\s+(?:united|city)|liverpool|real\s+madrid|barcelona|galatasaray|serie\s+a|la\s+liga|bundesliga|world\s+cup|football\s+(?:club|star|match|tournament|awards)|boxing|nba\b|olympics)\b/i.test(
+      hay
+    );
+
+  const isSecurity =
+    /\b(bandits|boko\s+haram|iswap|terrorists|gunmen|kidnapp(?:ed|ers|ing)|abduct(?:ed|ion)|army\s+rescues|nigerian\s+army|military\s+operation|troops\s+neutralize|police\s+arrest)\b/i.test(
+      hay
+    );
+
+  const isBusiness =
+    /\b(central\s+bank|cbn\b|naira|exchange\s+rate|dangote\s+refinery|nnpc|petrol\s+price|fuel\s+price|inflation\s+rate|gdp\b|stock\s+market|ngx\b|\bipo\b|crude\s+oil\s+price)\b/i.test(
+      hay
+    );
+
+  const isEntertainment =
+    /\b(nollywood|afrobeats|bbnaija|big\s+brother\s+naija|verydarkman|yul\s+edochie|davido|wizkid|burna\s+boy|adekunle\s+gold|tiwa\s+savage|asake|rema\b|ayra\s+starr|tems\b|comedian|box\s+office|highest-grossing|sold-out.*concert|concert\s+in\s+lagos|music\s+video|new\s+album|peller|carter\s+efe|bimbo\s+ademoye|funke\s+akindele|actor|actress)\b/i.test(
+      hay
+    );
+
+  // Guardrail overrides for unambiguous mismatches
+  if (isPolitics && !isEntertainment) {
+    if (normalized === 'Entertainment' || normalized === 'Lifestyle' || normalized === 'Sports') {
+      return 'Politics';
+    }
+  }
+
+  if (isSports && !isPolitics) {
+    if (normalized === 'Entertainment' || normalized === 'Politics' || normalized === 'National') {
+      return 'Sports';
+    }
+  }
+
+  if (isSecurity && !isEntertainment) {
+    if (normalized === 'Entertainment' || normalized === 'Lifestyle') {
+      return 'Security';
+    }
+  }
+
+  if (isBusiness && !isEntertainment && !isPolitics) {
+    if (normalized === 'Entertainment' || normalized === 'Lifestyle') {
+      return 'Business';
+    }
+  }
+
+  if (isEntertainment && !isPolitics && !isSports && !isSecurity) {
+    if (normalized === 'Politics' || normalized === 'National' || normalized === 'World') {
+      return 'Entertainment';
+    }
+  }
+
+  return normalized;
+}
+
 function parseJsonSafely<T>(text: string): T | null {
   const cleaned = text
     .trim()
@@ -457,8 +530,13 @@ export async function rewriteStoryWithGemini(
   item: RawFeedItem,
   apiKey: string
 ): Promise<RewrittenDraftPayload> {
-  const isViralOrEntertainment =
-    item.tier === 'viral' || item.defaultCategory.toLowerCase() === 'entertainment';
+  const preDetectedCategory = resolveAccurateCategory(
+    item.title,
+    item.description,
+    undefined,
+    item.defaultCategory
+  );
+  const isViralOrEntertainment = preDetectedCategory.toLowerCase() === 'entertainment';
 
   const storyBeatGuidance = isViralOrEntertainment
     ? [
@@ -487,7 +565,15 @@ export async function rewriteStoryWithGemini(
     ...storyBeatGuidance,
     '3. ORIGINALITY, LIBEL & ADSENSE SAFETY: Rewrite 100% in fresh West Bridge News prose (never copy sentences verbatim). Do NOT fabricate quotes or fake statistics. For unverified claims, celebrity disputes, or social media allegations, ALWAYS use safe journalistic attribution ("allegedly", "claimed in a viral post", "sparked debate online", "according to reports") to protect against defamation and remain 100% compliant with Google AdSense Publisher Policies (no explicit, graphic, or hateful language).',
     '4. HEADLINE & SUMMARY: Title must be sharp, punchy, WhatsApp-shareable, and title-case (no spammy ALL CAPS). Summary must be 2 compelling editorial sentences (140–240 characters).',
-    `5. CATEGORY: Pick the single best category strictly from this list: ${VALID_CATEGORIES.join(', ')}.`,
+    `5. CATEGORY (CRITICAL — CLASSIFY STRICTLY BY ACTUAL SUBJECT MATTER, NEVER BY SOURCE WEBSITE): Pick the single most accurate category from: ${VALID_CATEGORIES.join(', ')}.`,
+    '   - Politics: Elections, 2027 presidential race, politicians (Tinubu, Peter Obi, Atiku, Wike, senators, governors, traditional rulers endorsing candidates), asset declarations, APC/PDP/LP/ADC, INEC, governance.',
+    '   - Entertainment: Celebrities, Nollywood films/actors, Afrobeats artists/concerts, BBNaija, comedians, influencers (VeryDarkMan, Yul Edochie, Peller), pop culture & social media celebrity sagas.',
+    '   - Sports: Football (Super Eagles, NPFL, Premier League, Champions League, Mbappé, Ronaldo, Yamal, Osimhen, Globe Soccer Awards), athletes, tournaments.',
+    '   - Business: CBN, banking, Naira/FX, oil & gas (Dangote Refinery, NNPC, fuel prices), markets, startups, economy.',
+    '   - Security: Army, police, kidnappings, banditry, terrorism, violent crime, defense.',
+    '   - National: General Nigerian civic/state news, infrastructure, electricity, transport, public interest.',
+    '   - World: Non-Nigerian global conflicts, foreign diplomacy, international affairs.',
+    '   - (Use Tech, Health, Education, Lifestyle, Career, or Opinion only when the story clearly belongs to that specific beat.)',
     '6. PHOTO DISCOVERY QUERIES (CRITICAL):',
     '   - "sameStoryQuery": A concise 4 to 6 word news search query for THIS EXACT story (e.g., "VeryDarkMan Instagram drama Nigeria" or "Atiku Abubakar 2027 election").',
     '   - "entityQueries": An array of 3 to 4 exact Wikipedia-searchable real-world people, celebrities, clubs, stadiums, institutions, or cities directly named in this story (e.g., ["Davido", "Lagos", "Nollywood"] or ["Atiku Abubakar", "National Assembly of Nigeria", "Abuja"]). Never include generic words like "news" or "drama".',
@@ -496,7 +582,6 @@ export async function rewriteStoryWithGemini(
     '{"title":"string","category":"string","summary":"string","paragraphs":["string"],"sameStoryQuery":"string","entityQueries":["string"]}',
     '',
     `Source Publication: ${item.sourceName}`,
-    `Suggested Category: ${item.defaultCategory}`,
     `Source Headline: ${item.title}`,
     `Source Lead: ${item.description}`,
     `Full Source Reporting:\n${(item.fullText || item.description).slice(0, 9000)}`,
@@ -517,8 +602,13 @@ export async function rewriteStoryWithGemini(
   }
 
   const cleanTitle = (generated.title || item.title).trim();
-  const cleanCategory = normalizeCategory(generated.category, item.defaultCategory);
   const cleanSummary = (generated.summary || paragraphs[0]).trim().slice(0, 280);
+  const cleanCategory = resolveAccurateCategory(
+    `${cleanTitle} ${item.title}`,
+    `${cleanSummary} ${item.description}`,
+    generated.category,
+    preDetectedCategory
+  );
 
   const initialCoverUrl = item.imageUrls[0] || '';
   const extraSourceImages = item.imageUrls.slice(1, 4);

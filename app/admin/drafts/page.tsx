@@ -273,6 +273,20 @@ export default function AdminDraftQueuePage() {
     setIsSavingEdit(false);
   };
 
+  const handleQuickCategoryChange = async (draft: ArticleDraft, newCategory: string) => {
+    if (draft.category === newCategory) return;
+    const updatedDraft: ArticleDraft = { ...draft, category: newCategory };
+    setDrafts((prev) => prev.map((d) => (d.id === draft.id ? updatedDraft : d)));
+    if (editingDraft?.id === draft.id) {
+      setEditingDraft({ ...editingDraft, category: newCategory });
+    }
+    const res = await updateDraftInSupabase(updatedDraft);
+    if (!res.success) {
+      setDrafts((prev) => prev.map((d) => (d.id === draft.id ? draft : d)));
+      setFetchNotice({ type: 'error', text: res.error || 'Could not update category.' });
+    }
+  };
+
   const handleCopyText = (key: string, text: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(text);
@@ -621,9 +635,19 @@ export default function AdminDraftQueuePage() {
                     {/* Draft Content Preview */}
                     <div className="flex-1 min-w-0 space-y-2.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded bg-wbn-navy text-white">
-                          {draft.category}
-                        </span>
+                        <select
+                          aria-label={`Category for ${draft.title}`}
+                          value={draft.category}
+                          onChange={(e) => handleQuickCategoryChange(draft, e.target.value)}
+                          title="Click to switch category before publishing"
+                          className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-wbn-navy text-white border border-wbn-navy cursor-pointer focus:outline-none focus:ring-2 focus:ring-wbn-blue"
+                        >
+                          {CATEGORIES.filter((c) => c.name.toLowerCase() !== 'discover').map((c) => (
+                            <option key={c.name} value={c.name} className="bg-white text-wbn-navy font-bold">
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
                         <a
                           href={draft.sourceUrl}
                           target="_blank"

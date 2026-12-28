@@ -53,7 +53,7 @@ export const NEWS_FEED_SOURCES: NewsFeedSource[] = [
   {
     name: 'Legit.ng',
     url: 'https://www.legit.ng/rss/all.rss',
-    defaultCategory: 'Entertainment',
+    defaultCategory: 'National',
     region: 'Nigeria',
     tier: 'viral',
   },
