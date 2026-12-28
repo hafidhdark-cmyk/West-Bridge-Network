@@ -63,6 +63,7 @@ async function getImageBuffer(source: string): Promise<Buffer | null> {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const slug = searchParams.get('slug');
+  const forceSingle = searchParams.get('single') === '1';
   const fallbackLogo = `${SITE_URL}/logo.png`;
 
   if (!slug) {
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(fallbackLogo);
   }
 
-  if (article.secondImageUrl) {
+  if (article.secondImageUrl && !forceSingle) {
     try {
       const [buf1, buf2] = await Promise.all([
         getImageBuffer(article.imageUrl),

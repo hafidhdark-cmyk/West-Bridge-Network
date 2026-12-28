@@ -8,7 +8,7 @@ import AdBanner from '@/components/AdBanner';
 import Footer from '@/components/Footer';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { fetchArticleCardsFromSupabase, Article } from '@/lib/newsData';
-import { CATEGORIES } from '@/lib/categories';
+import { CATEGORIES, categoryToSlug } from '@/lib/categories';
 import { OFFICIAL_WHATSAPP_LINK } from '@/lib/siteConfig';
 import {
   Clock,
@@ -639,16 +639,16 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
                 </a>
               </div>
 
-              {/* Editorial Desks Directory (Desktop only — mobile uses sticky top strip) */}
+              {/* Editorial Desks Directory (Desktop only — crawlable links to dedicated section archives) */}
               <div className="hidden lg:block bg-white rounded-2xl border border-stone-200/90 p-5">
                 <h3 className="font-extrabold text-[11px] uppercase tracking-[0.16em] text-[#0B1120] mb-3.5">
                   Browse Editorial Desks
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {CATEGORIES.filter((cat) => !cat.hidden && cat.name !== 'Discover').map((cat) => (
-                    <button
+                    <Link
                       key={cat.name}
-                      onClick={() => handleSelectCategory(cat.name)}
+                      href={`/category/${cat.slug}`}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                         activeCategory.toLowerCase() === cat.name.toLowerCase()
                           ? 'bg-[#0B1120] text-white border-[#0B1120]'
@@ -656,7 +656,7 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
                       }`}
                     >
                       {cat.name}
-                    </button>
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -680,13 +680,13 @@ export default function HomePageClient({ initialArticles }: HomePageClientProps)
                       <h2 className="font-bold text-lg text-[#0B1120] font-editorial-heading">
                         {desk.name} Desk
                       </h2>
-                      <button
-                        onClick={() => handleSelectCategory(desk.name)}
+                      <Link
+                        href={`/category/${categoryToSlug(desk.name)}`}
                         className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] hover:underline inline-flex items-center gap-0.5"
                       >
                         <span>All {desk.name}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
+                      </Link>
                     </div>
 
                     {lead && (

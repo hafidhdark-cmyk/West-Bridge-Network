@@ -7,6 +7,6 @@ import { fetchArticleCardsFromSupabase } from '@/lib/newsData';
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const initialArticles = await fetchArticleCardsFromSupabase(30);
+  const initialArticles = await fetchArticleCardsFromSupabase(40);
   return <HomePageClient initialArticles={initialArticles} />;
 }

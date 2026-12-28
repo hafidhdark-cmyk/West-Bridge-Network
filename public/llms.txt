@@ -14,13 +14,13 @@ West Bridge News (also known as **WBN** and **West Bridge Network**) is an indep
 - **Languages**: English
 
 ## Editorial Desks & Coverage
-- **National**: https://westbridgenews.com/?category=National — Federal and state governance, public infrastructure, civic policy, and breaking national updates across Nigeria.
-- **Politics**: https://westbridgenews.com/?category=Politics — National Assembly proceedings, elections, party coalitions, diplomatic developments, and policy analysis.
-- **Security**: https://westbridgenews.com/?category=Security — Defense updates, law enforcement operations, judicial proceedings, and public safety reporting.
-- **Business**: https://westbridgenews.com/?category=Business — Macroeconomic policy, CBN regulations, African finance, energy, trade, and corporate developments.
-- **Sports**: https://westbridgenews.com/?category=Sports — Super Eagles, NPFL, CAF competitions, Premier League, and major global sporting events.
-- **Entertainment**: https://westbridgenews.com/?category=Entertainment — Nollywood, Afrobeats, culture, media, and international entertainment coverage.
-- **World**: https://westbridgenews.com/?category=World — African continental affairs, ECOWAS diplomacy, and major international news.
+- **Entertainment**: https://westbridgenews.com/category/entertainment — Nollywood, Afrobeats, Nigerian celebrity news, pop culture, and viral stories.
+- **Politics**: https://westbridgenews.com/category/politics — 2027 elections, National Assembly proceedings, party coalitions, diplomatic developments, and policy analysis.
+- **Sports**: https://westbridgenews.com/category/sports — Super Eagles, NPFL, CAF competitions, Premier League, and major global sporting events.
+- **National**: https://westbridgenews.com/category/national — Federal and state governance, public infrastructure, civic policy, and breaking national updates across Nigeria.
+- **Business**: https://westbridgenews.com/category/business — Macroeconomic policy, CBN regulations, African finance, energy, trade, and corporate developments.
+- **Security**: https://westbridgenews.com/category/security — Defense updates, law enforcement operations, judicial proceedings, and public safety reporting.
+- **World**: https://westbridgenews.com/category/world — African continental affairs, ECOWAS diplomacy, and major international news.
 
 ## Frequently Asked Questions (FAQ)
 - **Q: What is West Bridge News (WBN)?**
@@ -40,4 +40,5 @@ West Bridge News (also known as **WBN** and **West Bridge Network**) is an indep
 - Terms of Service & Corrections Policy: https://westbridgenews.com/terms
 - Live RSS Feed: https://westbridgenews.com/feed.xml
 - XML Sitemap: https://westbridgenews.com/sitemap.xml
+- Google News Sitemap (Last 48h): https://westbridgenews.com/news-sitemap.xml
 - Full Machine-Readable Knowledge Base: https://westbridgenews.com/llms-full.txt

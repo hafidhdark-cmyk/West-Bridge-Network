@@ -1,5 +1,16 @@
 import { supabase } from './supabase';
-import { DEFAULT_ARTICLE_IMAGE, SITE_NAME } from './siteConfig';
+import { DEFAULT_ARTICLE_IMAGE, SITE_NAME, SITE_URL } from './siteConfig';
+
+// Avoid embedding multi-hundred-KB raw data:image base64 strings directly inside SSR HTML payloads.
+// Legacy articles with base64 cover images are served through the edge-cached /api/og-image.jpg endpoint.
+export function normalizePublicImageUrl(rawUrl: string | undefined, slug: string): string {
+  if (!rawUrl || !rawUrl.trim()) return DEFAULT_ARTICLE_IMAGE;
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('data:image/') && slug) {
+    return `${SITE_URL}/api/og-image.jpg?slug=${encodeURIComponent(slug)}&single=1`;
+  }
+  return trimmed;
+}
 
 export interface CommentItem {
   id: string;
@@ -210,6 +221,7 @@ export async function fetchArticleCardsFromSupabase(limitCount = 24): Promise<Ar
       .map((item: any) =>
         mapRowToArticle({
           ...item,
+          image_url: normalizePublicImageUrl(item.image_url, item.slug),
           content: '',
         })
       )
@@ -220,6 +232,167 @@ export async function fetchArticleCardsFromSupabase(limitCount = 24): Promise<Ar
       });
   } catch (e) {
     console.error('Supabase card fetch exception:', e);
+    return [];
+  }
+}
+
+/**
+ * Fetches server-renderable related stories for an article page so Googlebot and readers
+ * always see rich internal links in initial HTML (combining same-category recent stories +
+ * chronological preceding stories so older archive articles never become orphan pages).
+ */
+export async function fetchRelatedArticleCards(
+  currentSlug: string,
+  category?: string,
+  publishedAtIso?: string,
+  limitCount = 6
+): Promise<Article[]> {
+  if (!supabase) return [];
+
+  const cardCols =
+    'id, title, slug, category, summary, image_url, published_at, created_at, read_time, is_top_story, is_breaking, views, likes, comments_count';
+
+  try {
+    const queries: Promise<any>[] = [
+      // 1. Latest stories in the same category
+      category
+        ? (supabase
+            .from('articles')
+            .select(cardCols)
+            .ilike('category', category)
+            .neq('slug', currentSlug)
+            .order('published_at', { ascending: false })
+            .limit(4) as unknown as Promise<any>)
+        : Promise.resolve({ data: [] }),
+      // 2. Archive chain: stories published just before this article (eliminates orphan older articles!)
+      publishedAtIso
+        ? (supabase
+            .from('articles')
+            .select(cardCols)
+            .lt('published_at', publishedAtIso)
+            .neq('slug', currentSlug)
+            .order('published_at', { ascending: false })
+            .limit(4) as unknown as Promise<any>)
+        : Promise.resolve({ data: [] }),
+      // 3. Overall latest headlines fallback
+      supabase
+        .from('articles')
+        .select(cardCols)
+        .neq('slug', currentSlug)
+        .order('published_at', { ascending: false })
+        .limit(6) as unknown as Promise<any>,
+    ];
+
+    const [sameCatRes, olderChainRes, latestRes] = await Promise.all(queries);
+
+    const combined: Article[] = [];
+    const seenSlugs = new Set<string>([currentSlug]);
+
+    const addRows = (rows: any[] | null | undefined, cap: number) => {
+      let added = 0;
+      for (const row of rows || []) {
+        if (!row?.slug || seenSlugs.has(row.slug)) continue;
+        seenSlugs.add(row.slug);
+        combined.push(
+          mapRowToArticle({
+            ...row,
+            image_url: normalizePublicImageUrl(row.image_url, row.slug),
+            content: '',
+          })
+        );
+        added++;
+        if (added >= cap || combined.length >= limitCount) break;
+      }
+    };
+
+    // Interleave: up to 3 same-category, up to 3 chronological archive chain, then top up with latest
+    addRows(sameCatRes?.data, 3);
+    addRows(olderChainRes?.data, 3);
+    addRows(latestRes?.data, limitCount);
+
+    return combined.slice(0, limitCount);
+  } catch (e) {
+    console.error('fetchRelatedArticleCards exception:', e);
+    return [];
+  }
+}
+
+/**
+ * Paginated category archive query for dedicated SEO `/category/[slug]` pages.
+ * Uses lightweight card columns (omitting heavy `content` and offloading legacy base64 covers).
+ */
+export async function fetchArticlesByCategoryFromSupabase(
+  categoryName: string,
+  page = 1,
+  pageSize = 24
+): Promise<{ articles: Article[]; totalCount: number }> {
+  if (!supabase || !categoryName) return { articles: [], totalCount: 0 };
+
+  const safePage = Math.max(1, page);
+  const from = (safePage - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  try {
+    const { data, count, error } = await supabase
+      .from('articles')
+      .select(
+        'id, title, slug, category, summary, image_url, published_at, created_at, read_time, is_top_story, is_breaking, views, likes, comments_count',
+        { count: 'exact' }
+      )
+      .ilike('category', categoryName.trim())
+      .order('published_at', { ascending: false })
+      .range(from, to);
+
+    if (error || !data) {
+      console.error('Supabase category fetch error:', error);
+      return { articles: [], totalCount: 0 };
+    }
+
+    const articles = data.map((item: any) =>
+      mapRowToArticle({
+        ...item,
+        image_url: normalizePublicImageUrl(item.image_url, item.slug),
+        content: '',
+      })
+    );
+
+    return { articles, totalCount: count ?? articles.length };
+  } catch (e) {
+    console.error('fetchArticlesByCategoryFromSupabase exception:', e);
+    return { articles: [], totalCount: 0 };
+  }
+}
+
+/**
+ * Fetches lightweight article metadata published within the last N hours
+ * for the dedicated Google News Sitemap (`/news-sitemap.xml`).
+ */
+export async function fetchRecentArticlesForNewsSitemap(hours = 48): Promise<Article[]> {
+  if (!supabase) return [];
+  const cutoffIso = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
+  try {
+    const { data, error } = await supabase
+      .from('articles')
+      .select('id, title, slug, category, published_at, created_at')
+      .gte('published_at', cutoffIso)
+      .order('published_at', { ascending: false })
+      .limit(200);
+
+    if (error || !data) {
+      console.error('Supabase news sitemap fetch error:', error);
+      return [];
+    }
+
+    return data.map((item: any) =>
+      mapRowToArticle({
+        ...item,
+        content: '',
+        image_url: '',
+      })
+    );
+  } catch (e) {
+    console.error('fetchRecentArticlesForNewsSitemap exception:', e);
     return [];
   }
 }

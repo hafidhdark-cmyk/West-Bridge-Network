@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { fetchAdminArticleSummariesFromSupabase } from '@/lib/newsData';
+import { getIndexableCategories } from '@/lib/categories';
 import { SITE_URL } from '@/lib/siteConfig';
 
 export const dynamic = 'force-dynamic';
@@ -7,9 +8,16 @@ export const revalidate = 600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Uses lightweight metadata-only query (omitting heavy `content` & base64 images)
-  // so Postgres never times out when Googlebot / Bingbot crawl all 500+ article URLs.
-  const articles = await fetchAdminArticleSummariesFromSupabase(500);
+  // so Postgres never times out when Googlebot / Bingbot crawl all published article URLs.
+  const articles = await fetchAdminArticleSummariesFromSupabase(1000);
   const now = new Date();
+
+  const categoryUrls: MetadataRoute.Sitemap = getIndexableCategories().map((cat) => ({
+    url: `${SITE_URL}/category/${cat.slug}`,
+    lastModified: now,
+    changeFrequency: 'hourly',
+    priority: 0.85,
+  }));
 
   const articleUrls: MetadataRoute.Sitemap = articles.map((art) => ({
     url: `${SITE_URL}/news/${art.slug}`,
@@ -25,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'hourly',
       priority: 1.0,
     },
+    ...categoryUrls,
     {
       url: `${SITE_URL}/about`,
       lastModified: now,

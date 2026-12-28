@@ -37,7 +37,7 @@ export default function Footer({ onSelectCategory }: FooterProps) {
             </p>
           </div>
 
-          {/* Editorial Desks */}
+          {/* Editorial Desks (real crawlable links for readers & search engines) */}
           <div className="lg:col-span-2">
             <h4 className="font-extrabold text-white text-[10px] mb-4 uppercase tracking-[0.18em]">
               Sections
@@ -45,21 +45,12 @@ export default function Footer({ onSelectCategory }: FooterProps) {
             <ul className="space-y-2.5">
               {CATEGORIES.filter((c) => !c.hidden && c.name !== 'Discover').map((c) => (
                 <li key={c.name}>
-                  {onSelectCategory ? (
-                    <button
-                      onClick={() => onSelectCategory(c.name)}
-                      className="text-stone-400 hover:text-white transition-colors"
-                    >
-                      {c.name}
-                    </button>
-                  ) : (
-                    <Link
-                      href={`/?category=${c.name}`}
-                      className="text-stone-400 hover:text-white transition-colors"
-                    >
-                      {c.name}
-                    </Link>
-                  )}
+                  <Link
+                    href={`/category/${c.slug}`}
+                    className="text-stone-400 hover:text-white transition-colors"
+                  >
+                    {c.name}
+                  </Link>
                 </li>
               ))}
             </ul>

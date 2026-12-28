@@ -9,46 +9,56 @@ import AdBanner from '@/components/AdBanner';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import ArticleClientActions from './ArticleClientActions';
 import { getArticleBySlug, fetchArticleCardsFromSupabase, Article } from '@/lib/newsData';
+import { categoryToSlug } from '@/lib/categories';
 import { OFFICIAL_WHATSAPP_LINK } from '@/lib/siteConfig';
 import { ChevronRight, FileX, ArrowRight } from 'lucide-react';
 
 interface ArticlePageClientProps {
   slug: string;
   initialArticle?: Article;
+  initialRelatedStories?: Article[];
 }
 
-export default function ArticlePageClient({ slug, initialArticle }: ArticlePageClientProps) {
+export default function ArticlePageClient({
+  slug,
+  initialArticle,
+  initialRelatedStories = [],
+}: ArticlePageClientProps) {
   const [article, setArticle] = useState<Article | undefined>(initialArticle);
-  const [relatedStories, setRelatedStories] = useState<Article[]>([]);
+  const [relatedStories, setRelatedStories] = useState<Article[]>(initialRelatedStories);
   const [loading, setLoading] = useState<boolean>(!initialArticle);
 
   useEffect(() => {
     let isMounted = true;
 
-    getArticleBySlug(slug).then((found) => {
-      if (isMounted) {
-        if (found) setArticle(found);
-        setLoading(false);
-      }
-    });
+    if (!initialArticle) {
+      getArticleBySlug(slug).then((found) => {
+        if (isMounted) {
+          if (found) setArticle(found);
+          setLoading(false);
+        }
+      });
+    }
 
-    fetchArticleCardsFromSupabase(12).then((all) => {
-      if (isMounted && all && all.length > 0) {
-        const others = all.filter((item) => item.slug !== slug);
-        const sameCategory = initialArticle
-          ? others.filter(
-              (item) => item.category.toLowerCase() === initialArticle.category.toLowerCase()
-            )
-          : [];
-        const rest = others.filter((item) => !sameCategory.some((s) => s.id === item.id));
-        setRelatedStories([...sameCategory, ...rest].slice(0, 4));
-      }
-    });
+    if (initialRelatedStories.length === 0) {
+      fetchArticleCardsFromSupabase(12).then((all) => {
+        if (isMounted && all && all.length > 0) {
+          const others = all.filter((item) => item.slug !== slug);
+          const sameCategory = initialArticle
+            ? others.filter(
+                (item) => item.category.toLowerCase() === initialArticle.category.toLowerCase()
+              )
+            : [];
+          const rest = others.filter((item) => !sameCategory.some((s) => s.id === item.id));
+          setRelatedStories([...sameCategory, ...rest].slice(0, 6));
+        }
+      });
+    }
 
     return () => {
       isMounted = false;
     };
-  }, [slug, initialArticle]);
+  }, [slug, initialArticle, initialRelatedStories.length]);
 
   if (loading) {
     return (
@@ -115,7 +125,7 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
           </Link>
           <ChevronRight className="w-3.5 h-3.5 flex-shrink-0 text-stone-400" />
           <Link
-            href={`/?category=${encodeURIComponent(article.category)}`}
+            href={`/category/${categoryToSlug(article.category)}`}
             className="text-[#1D4ED8] hover:underline uppercase tracking-[0.12em] font-bold flex-shrink-0"
           >
             {article.category}
@@ -193,16 +203,16 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
                 Continue Reading
               </h2>
               <Link
-                href="/"
+                href={`/category/${categoryToSlug(article.category)}`}
                 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] hover:underline inline-flex items-center gap-1"
               >
-                <span>All Headlines</span>
+                <span>More {article.category}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {relatedStories.map((story) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedStories.slice(0, 6).map((story) => (
                 <Link
                   key={story.id}
                   href={`/news/${story.slug}`}
@@ -213,6 +223,7 @@ export default function ArticlePageClient({ slug, initialArticle }: ArticlePageC
                       src={story.imageUrl}
                       alt={story.title}
                       fill
+                      unoptimized={story.imageUrl.includes('/api/og-image.jpg')}
                       className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>

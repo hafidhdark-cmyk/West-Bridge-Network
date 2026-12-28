@@ -313,7 +313,14 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
         {article.secondImageUrl ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="relative h-64 sm:h-80 rounded-xl overflow-hidden shadow-sm border border-stone-200/80">
-              <Image src={article.imageUrl} alt={article.title} fill className="object-cover object-top" priority />
+              <Image
+                src={article.imageUrl}
+                alt={article.title}
+                fill
+                unoptimized={article.imageUrl.includes('/api/og-image.jpg')}
+                className="object-cover object-top"
+                priority
+              />
               <WBNBadge />
             </div>
             <div className="relative h-64 sm:h-80 rounded-xl overflow-hidden shadow-sm border border-stone-200/80">
@@ -328,6 +335,7 @@ export default function ArticleClientActions({ article }: ArticleClientActionsPr
               alt={article.title}
               width={1200}
               height={750}
+              unoptimized={article.imageUrl.includes('/api/og-image.jpg')}
               className="w-full h-auto max-h-[520px] object-cover object-top"
               priority
             />

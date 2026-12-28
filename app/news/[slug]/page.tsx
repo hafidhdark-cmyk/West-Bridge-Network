@@ -1,11 +1,19 @@
-import React from 'react';
+import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import ArticlePageClient from './ArticlePageClient';
-import { getArticleBySlug } from '@/lib/newsData';
+import {
+  fetchRelatedArticleCards,
+  getArticleBySlug,
+  normalizePublicImageUrl,
+} from '@/lib/newsData';
+import { categoryToSlug } from '@/lib/categories';
 import { SITE_NAME, SITE_URL } from '@/lib/siteConfig';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+// Cache rendered article pages at the edge for 5 minutes so Googlebot & readers get fast TTFB
+export const revalidate = 300;
+
+// Deduplicate the Supabase lookup shared by `generateMetadata` and `ArticleDetailPage`
+const getCachedArticleBySlug = cache(async (slug: string) => getArticleBySlug(slug));
 
 interface ArticleDetailPageProps {
   params: {
@@ -15,18 +23,34 @@ interface ArticleDetailPageProps {
 
 export async function generateMetadata({ params }: ArticleDetailPageProps): Promise<Metadata> {
   const slug = params?.slug || '';
-  const article = await getArticleBySlug(slug);
+  const article = await getCachedArticleBySlug(slug);
 
-  const rawTitle = article ? article.title : 'Journalistic Integrity & Speed';
+  const rawTitle = article ? article.title : 'Article Not Found';
   const fullSocialTitle = article ? `${article.title} | ${SITE_NAME}` : `${SITE_NAME} | Journalistic Integrity & Speed`;
   const pageDescription = article?.summary || 'Read top journalistic reports, breaking news, and investigative coverage across West Africa on West Bridge News.';
-  const canonicalUrl = `${SITE_URL}/news/${slug}`;
-  const ogImageUrl = `${SITE_URL}/api/og-image.jpg?slug=${slug}`;
+  const canonicalUrl = `${SITE_URL}/news/${article?.slug || slug}`;
+  const ogImageUrl = `${SITE_URL}/api/og-image.jpg?slug=${article?.slug || slug}`;
 
   return {
     metadataBase: new URL(SITE_URL),
     title: rawTitle,
     description: pageDescription,
+    robots: article
+      ? {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            'max-image-preview': 'large',
+            'max-snippet': -1,
+            'max-video-preview': -1,
+          },
+        }
+      : {
+          index: false,
+          follow: true,
+        },
     alternates: {
       canonical: canonicalUrl,
     },
@@ -66,9 +90,29 @@ export async function generateMetadata({ params }: ArticleDetailPageProps): Prom
 
 export default async function ArticleDetailPage({ params }: ArticleDetailPageProps) {
   const slug = params?.slug;
-  const initialArticle = await getArticleBySlug(slug);
+  const rawArticle = await getCachedArticleBySlug(slug);
+
+  // Offload any legacy base64 cover image to the edge-cached JPEG endpoint so SSR HTML stays fast & lightweight
+  const initialArticle = rawArticle
+    ? {
+        ...rawArticle,
+        imageUrl: normalizePublicImageUrl(rawArticle.imageUrl, rawArticle.slug),
+      }
+    : undefined;
+
+  const initialRelatedStories = initialArticle
+    ? await fetchRelatedArticleCards(
+        initialArticle.slug,
+        initialArticle.category,
+        initialArticle.createdAtRaw,
+        6
+      )
+    : [];
 
   const articleUrl = initialArticle ? `${SITE_URL}/news/${initialArticle.slug}` : `${SITE_URL}/news/${slug}`;
+  const categoryHref = initialArticle
+    ? `${SITE_URL}/category/${categoryToSlug(initialArticle.category)}`
+    : SITE_URL;
   const articleWordCount = initialArticle?.content
     ? initialArticle.content.split(/\s+/).filter(Boolean).length
     : undefined;
@@ -132,7 +176,7 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
                 '@type': 'ListItem',
                 position: 2,
                 name: initialArticle.category,
-                item: `${SITE_URL}/?category=${encodeURIComponent(initialArticle.category)}`,
+                item: categoryHref,
               },
               {
                 '@type': 'ListItem',
@@ -154,7 +198,11 @@ export default async function ArticleDetailPage({ params }: ArticleDetailPagePro
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdArticle) }}
         />
       )}
-      <ArticlePageClient slug={slug} initialArticle={initialArticle} />
+      <ArticlePageClient
+        slug={slug}
+        initialArticle={initialArticle}
+        initialRelatedStories={initialRelatedStories}
+      />
     </>
   );
 }
