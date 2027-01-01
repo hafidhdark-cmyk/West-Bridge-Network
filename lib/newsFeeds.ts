@@ -1,3 +1,5 @@
+import { isAdSenseSafeStory } from './contentSafety';
+
 export interface NewsFeedSource {
   name: string;
   url: string;
@@ -399,6 +401,8 @@ function parseRssXml(xml: string, source: NewsFeedSource, maxPerFeed = 8): RawFe
     if (getAgeHours(publishedAtMs, nowMs) > FALLBACK_WINDOW_HOURS) continue;
 
     const description = stripHtmlTags(rawDesc);
+    if (!isAdSenseSafeStory(title, description)) continue;
+
     const fullText = stripHtmlTags(rawContent || rawDesc);
     const imageUrls = extractImageUrls(block, [rawContent, rawDesc]);
 
@@ -644,6 +648,7 @@ export async function fetchTopicRadarCandidates(
 
       if (!title || !rawLink) continue;
       if (isThrowbackOrRecapTitle(title)) continue;
+      if (!isAdSenseSafeStory(title, description)) continue;
       if (!matchesTopicQuery(`${title} ${description}`, cleanQuery)) continue;
 
       const publishedAtMs = parsePublishedTimestampMs(rawPubDate, nowMs);

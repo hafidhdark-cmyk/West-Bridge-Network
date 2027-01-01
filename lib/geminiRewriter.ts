@@ -3,6 +3,7 @@ import { DEFAULT_ARTICLE_IMAGE } from './siteConfig';
 import { GalleryImage, serializeArticleMedia } from './newsData';
 import { gatherRelevantPhotoCandidates, PhotoCandidate } from './editorialImages';
 import { formatAgeLabel, type RawFeedItem } from './newsFeeds';
+import { areHeadlinesSameStory } from './contentSafety';
 
 export interface RewrittenDraftPayload {
   title: string;
@@ -348,7 +349,7 @@ async function verifyAndPlaceInlinePhotosWithVision(params: {
     {
       text: [
         'You are a strict Photo Editor at West Bridge News performing a visual verification check.',
-        'Treat the article below as VERIFIED CURRENT 2026 BREAKING NEWS (do NOT reject a real person just because their role, team, or office changed recently).',
+        `Treat the article below as VERIFIED CURRENT ${new Date().getUTCFullYear()} BREAKING NEWS (do NOT reject a real person just because their role, team, or office changed recently).`,
         '',
         `Article Title: ${params.title}`,
         `Category: ${params.category}`,
@@ -439,10 +440,11 @@ export async function selectTopStoriesWithGemini(
   candidates: RawFeedItem[],
   maxPick: number,
   apiKey: string,
-  focusTopic?: string
+  focusTopic?: string,
+  recentCoveredTitles: string[] = []
 ): Promise<RawFeedItem[]> {
-  if (candidates.length <= maxPick) {
-    return candidates;
+  if (candidates.length === 0 || maxPick <= 0) {
+    return [];
   }
 
   const pool = candidates.slice(0, 36);
@@ -454,35 +456,50 @@ export async function selectTopStoriesWithGemini(
     )
     .join('\n');
 
+  const recentExclusionBlock =
+    recentCoveredTitles.length > 0
+      ? [
+          '',
+          'ALREADY COVERED IN LAST 72 HOURS (HARD REJECT any candidate about the EXACT SAME event, incident, announcement, or award show — even if worded differently!):',
+          ...recentCoveredTitles.slice(0, 28).map((t) => `- ${t}`),
+        ]
+      : [];
+
   const selectionInstructions = focusTopic
     ? [
         `You are the Viral Audience Editor for West Bridge News (Nigerian youth ages 18–35).`,
         `Current Date/Time (UTC): ${nowUtc}`,
         `The editor specifically requested BREAKING/RECENT stories about: "${focusTopic}".`,
-        `Pick the ${maxPick} FRESHEST, MOST RELEVANT, non-duplicate, AdSense-safe stories directly about "${focusTopic}" from the numbered list below.`,
+        `Pick up to ${maxPick} FRESHEST, MOST RELEVANT, non-duplicate, AdSense-safe stories directly about "${focusTopic}" from the numbered list below.`,
         `FRESHNESS RULE: Strongly prefer stories posted within the last few hours over older ones. Reject any throwback, anniversary recap, or old saga that happened weeks/months ago.`,
-        `Avoid duplicate angles of the exact same event if distinct updates exist.`,
+        `ADSENSE SAFETY RULE: HARD REJECT sexual violence/rape, child harm, suicide, hard drugs, or graphic mass-casualty tragedies.`,
+        `NO-DUPLICATE RULE: NEVER pick a story whose event is already listed under ALREADY COVERED IN LAST 72 HOURS, and NEVER pick two candidates covering the same event.`,
       ]
     : [
         `You are the Viral Audience Editor for West Bridge News targeting Nigerian youth (ages 18–35) on WhatsApp and mobile.`,
         `Current Date/Time (UTC): ${nowUtc}`,
-        `Pick the EXACT ${maxPick} freshest, most clickable, shareable, WhatsApp-forwardable stories from the list below using this STRICT PRIORITY MIX:`,
+        `Pick up to ${maxPick} freshest, most clickable, shareable, WhatsApp-forwardable stories from the list below using this STRICT PRIORITY MIX:`,
         `- Priority 1 (~60%, e.g. 3 out of 5): Viral Nigerian celebrity sagas, influencer clashes (e.g. VeryDarkMan, Yul Edochie, BBNaija, Davido, Wizkid, Burna Boy), Nollywood movie releases, relationship/social-media drama, and trending X/Instagram stories.`,
         `- Priority 2 (~20%, e.g. 1 out of 5): High-heat 2027 Nigerian election developments, Tinubu/Atiku/Peter Obi/Wike clashes, coalitions, or major political drama.`,
         `- Priority 3 (~20%, e.g. 1 out of 5): Big Football (Super Eagles, Osimhen, Premier League/Champions League) OR major youth-impact Nigerian economy/tech/campus news.`,
         `FRESHNESS RULE: Prioritize the most recent breaking developments from today (look at each story's age tag like "2h ago" or "5h ago"). HARD REJECT any throwback, "year in review", old recap, or recycled news from past weeks/months.`,
-        `HARD REJECT: Boring routine press releases ("Governor inspects road", "Ministry signs MoU", "Committee holds inaugural meeting"), minor foreign trivia Nigerians won't care about, explicit/graphic violence, or AdSense-unsafe hate/adult content.`,
-        `NEVER pick two stories covering the exact same event.`,
+        `ADSENSE SAFETY RULE: HARD REJECT sexual assault/rape, child abuse, suicide, hard drugs (heroin/cocaine), graphic killings/massacres, fatal stampedes, or explicit adult/hate content.`,
+        `NO-DUPLICATE RULE: HARD REJECT any story about an event already listed under ALREADY COVERED IN LAST 72 HOURS, and NEVER pick two stories covering the same event.`,
+        `HARD REJECT: Boring routine press releases ("Governor inspects road", "Ministry signs MoU", "Committee holds inaugural meeting") or minor foreign trivia Nigerians won't care about.`,
       ];
 
   const prompt = [
     ...selectionInstructions,
+    ...recentExclusionBlock,
     '',
-    `Return ONLY valid JSON: {"selectedIndices":[1, 4, 7]} with up to ${maxPick} 1-based integers.`,
+    `Return ONLY valid JSON: {"selectedIndices":[1, 4, 7]} with up to ${maxPick} 1-based integers (return fewer if fewer unique safe stories exist).`,
     '',
     'Candidate Headlines:',
     numberedList,
   ].join('\n');
+
+  const isDuplicateOfChosen = (item: RawFeedItem, list: RawFeedItem[]) =>
+    list.some((existing) => areHeadlinesSameStory(item.title, existing.title));
 
   try {
     const { data } = await callGeminiPartsJson<GeminiStorySelectionJson>(
@@ -497,23 +514,35 @@ export async function selectTopStoriesWithGemini(
     for (const rawNum of data.selectedIndices || []) {
       const idx = Number(rawNum) - 1;
       if (idx >= 0 && idx < pool.length && !seenIdx.has(idx)) {
-        seenIdx.add(idx);
-        chosen.push(pool[idx]);
+        const candidate = pool[idx];
+        if (!isDuplicateOfChosen(candidate, chosen)) {
+          seenIdx.add(idx);
+          chosen.push(candidate);
+        }
       }
       if (chosen.length >= maxPick) break;
     }
 
-    // Top up gracefully if Gemini returned fewer than maxPick
-    for (let i = 0; i < pool.length && chosen.length < maxPick; i++) {
-      if (!seenIdx.has(i)) {
-        seenIdx.add(i);
-        chosen.push(pool[i]);
+    // Only top up if Gemini returned zero usable picks (avoid forcing duplicates Gemini intentionally rejected)
+    if (chosen.length === 0) {
+      for (let i = 0; i < pool.length && chosen.length < maxPick; i++) {
+        if (!seenIdx.has(i) && !isDuplicateOfChosen(pool[i], chosen)) {
+          seenIdx.add(i);
+          chosen.push(pool[i]);
+        }
       }
     }
 
     return chosen;
   } catch {
-    return pool.slice(0, maxPick);
+    const fallback: RawFeedItem[] = [];
+    for (const item of pool) {
+      if (!isDuplicateOfChosen(item, fallback)) {
+        fallback.push(item);
+      }
+      if (fallback.length >= maxPick) break;
+    }
+    return fallback;
   }
 }
 

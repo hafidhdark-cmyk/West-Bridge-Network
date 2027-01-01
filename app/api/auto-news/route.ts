@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ADMIN_COOKIE_NAME, isValidAdminSessionToken } from '@/lib/adminAuth';
-import { enrichFeedItemFromSourcePage, fetchDiverseFeedCandidates } from '@/lib/newsFeeds';
+import { enrichFeedItemFromSourcePage, fetchDiverseFeedCandidates, type RawFeedItem } from '@/lib/newsFeeds';
 import { rewriteStoryWithGemini, selectTopStoriesWithGemini } from '@/lib/geminiRewriter';
-import { fetchExistingDraftSourceUrls, insertDraftToSupabase } from '@/lib/draftsData';
+import {
+  fetchExistingDraftSourceUrls,
+  fetchRecentCoveredHeadlines,
+  insertDraftToSupabase,
+} from '@/lib/draftsData';
+import {
+  areHeadlinesSameStory,
+  findMatchingCoveredHeadline,
+  isAdSenseSafeStory,
+} from '@/lib/contentSafety';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -62,6 +71,8 @@ async function runAutoNewsPipeline(request: NextRequest) {
       feedsSucceeded,
       candidatesFound: 0,
       skippedDuplicates: 0,
+      skippedTopicDuplicates: 0,
+      skippedPolicyRisk: 0,
       skippedStalePages: 0,
       createdCount: 0,
       createdDrafts: [],
@@ -74,9 +85,11 @@ async function runAutoNewsPipeline(request: NextRequest) {
   }
 
   const candidateSlice = items.slice(0, 60);
-  const { existingUrls, tableMissing, error: checkError } = await fetchExistingDraftSourceUrls(
-    candidateSlice.map((item) => item.link)
-  );
+  const [{ existingUrls, tableMissing, error: checkError }, recentCoveredTitles] =
+    await Promise.all([
+      fetchExistingDraftSourceUrls(candidateSlice.map((item) => item.link)),
+      fetchRecentCoveredHeadlines(72),
+    ]);
 
   if (tableMissing) {
     return NextResponse.json(
@@ -93,16 +106,42 @@ async function runAutoNewsPipeline(request: NextRequest) {
     return NextResponse.json({ ok: false, error: checkError }, { status: 500 });
   }
 
-  const freshItems = candidateSlice.filter((item) => !existingUrls.has(item.link));
-  const skippedDuplicates = candidateSlice.length - freshItems.length;
+  // Apply 3-layer pre-filter:
+  // 1) Exact source URL already seen
+  // 2) AdSense Publisher Policy Safety Shield
+  // 3) 72-Hour Topic / Event Deduplication Shield (across live articles, drafts, and this batch)
+  let skippedDuplicates = 0;
+  let skippedPolicyRisk = 0;
+  let skippedTopicDuplicates = 0;
+  const freshItems: RawFeedItem[] = [];
+
+  for (const item of candidateSlice) {
+    if (existingUrls.has(item.link)) {
+      skippedDuplicates++;
+      continue;
+    }
+    if (!isAdSenseSafeStory(item.title, item.description)) {
+      skippedPolicyRisk++;
+      continue;
+    }
+    if (
+      findMatchingCoveredHeadline(item.title, recentCoveredTitles) !== null ||
+      freshItems.some((accepted) => areHeadlinesSameStory(item.title, accepted.title))
+    ) {
+      skippedTopicDuplicates++;
+      continue;
+    }
+    freshItems.push(item);
+  }
 
   // Smart Viral Audience Editor selects the freshest youth + 2027 election priority mix
-  // (request up to 2 extra backups in case any scraped source page proves older than the cutoff)
+  // (also sees recent 72h headlines so it never picks duplicate angles of the same event)
   const rankedTargets = await selectTopStoriesWithGemini(
     freshItems,
     Math.min(freshItems.length, maxDrafts + 2),
     geminiApiKey,
-    focusTopic || undefined
+    focusTopic || undefined,
+    recentCoveredTitles
   );
 
   const primaryBatch = rankedTargets.slice(0, maxDrafts);
@@ -112,8 +151,19 @@ async function runAutoNewsPipeline(request: NextRequest) {
     primaryBatch.map((item) => enrichFeedItemFromSourcePage(item, freshnessWindowHours))
   );
 
-  let skippedStalePages = primaryEnriched.filter((item) => item.isStalePage).length;
-  const verifiedFreshTargets = primaryEnriched.filter((item) => !item.isStalePage);
+  let skippedStalePages = 0;
+  const verifiedFreshTargets: RawFeedItem[] = [];
+  for (const item of primaryEnriched) {
+    if (item.isStalePage) {
+      skippedStalePages++;
+      continue;
+    }
+    if (!isAdSenseSafeStory(item.title, item.description)) {
+      skippedPolicyRisk++;
+      continue;
+    }
+    verifiedFreshTargets.push(item);
+  }
 
   if (verifiedFreshTargets.length < maxDrafts && backupBatch.length > 0) {
     const backupEnriched = await Promise.all(
@@ -122,6 +172,10 @@ async function runAutoNewsPipeline(request: NextRequest) {
     for (const candidate of backupEnriched) {
       if (candidate.isStalePage) {
         skippedStalePages++;
+        continue;
+      }
+      if (!isAdSenseSafeStory(candidate.title, candidate.description)) {
+        skippedPolicyRisk++;
         continue;
       }
       if (verifiedFreshTargets.length < maxDrafts) {
@@ -134,6 +188,13 @@ async function runAutoNewsPipeline(request: NextRequest) {
     verifiedFreshTargets.map(async (enrichedItem) => {
       try {
         const rewritten = await rewriteStoryWithGemini(enrichedItem, geminiApiKey);
+        if (!isAdSenseSafeStory(rewritten.title, rewritten.summary)) {
+          skippedPolicyRisk++;
+          return {
+            ok: false as const,
+            error: `${enrichedItem.sourceName}: Blocked by AdSense Policy Safety Shield`,
+          };
+        }
         const inserted = await insertDraftToSupabase(rewritten);
 
         if (inserted.success) {
@@ -176,6 +237,8 @@ async function runAutoNewsPipeline(request: NextRequest) {
     feedsSucceeded,
     candidatesFound: candidateSlice.length,
     skippedDuplicates,
+    skippedTopicDuplicates,
+    skippedPolicyRisk,
     skippedStalePages,
     createdCount: createdDrafts.length,
     createdDrafts,

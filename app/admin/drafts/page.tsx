@@ -174,13 +174,19 @@ export default function AdminDraftQueuePage() {
           : ' (last 24h)';
       const staleNote =
         data.skippedStalePages > 0 ? `, ${data.skippedStalePages} stale dropped` : '';
+      const topicDupNote =
+        data.skippedTopicDuplicates > 0
+          ? `, ${data.skippedTopicDuplicates} same-event dupes blocked`
+          : '';
+      const policyNote =
+        data.skippedPolicyRisk > 0 ? `, ${data.skippedPolicyRisk} AdSense-risk skipped` : '';
 
       const summaryText =
         data.createdCount > 0
-          ? `Added ${data.createdCount} fresh draft${data.createdCount === 1 ? '' : 's'}${topicLabel}${windowNote}${modelNote} from ${data.feedsSucceeded} sources (${data.skippedDuplicates} already seen${staleNote}).`
+          ? `Added ${data.createdCount} fresh draft${data.createdCount === 1 ? '' : 's'}${topicLabel}${windowNote}${modelNote} from ${data.feedsSucceeded} sources (${data.skippedDuplicates} seen${topicDupNote}${policyNote}${staleNote}).`
           : cleanTopic
-            ? `No brand-new stories found for "${cleanTopic}" within the last 24–48 hours (${data.skippedDuplicates} already seen${staleNote}).`
-            : `Checked ${data.feedsSucceeded} feeds${windowNote} — all latest stories were already in your queue (${data.skippedDuplicates} skipped${staleNote}).`;
+            ? `No brand-new unique stories found for "${cleanTopic}" within the last 24–48 hours (${data.skippedDuplicates} seen${topicDupNote}${policyNote}${staleNote}).`
+            : `Checked ${data.feedsSucceeded} feeds${windowNote} — all latest unique stories were already covered (${data.skippedDuplicates} seen${topicDupNote}${policyNote}${staleNote}).`;
 
       setFetchNotice({ type: 'success', text: summaryText });
       if (cleanTopic) setTopicInput('');
@@ -373,7 +379,7 @@ export default function AdminDraftQueuePage() {
               </h3>
             </div>
             <span className="text-[11px] text-slate-500">
-              Strict 24h news window (48h fallback only if empty) • Mix: 3 Viral + 1 Election + 1 Sports/Impact
+              Strict 24h window • 72h No-Duplicate &amp; AdSense Safety Shields Active
             </span>
           </div>
 

@@ -158,6 +158,47 @@ export async function fetchExistingDraftSourceUrls(urls: string[]): Promise<{
   }
 }
 
+/**
+ * Fetches headlines from BOTH `article_drafts` (pending/approved/shared/discarded)
+ * and live `articles` over the last N hours so the No-Duplicate Shield blocks covering
+ * the exact same news event twice even when reported by different blogs.
+ */
+export async function fetchRecentCoveredHeadlines(hours = 72): Promise<string[]> {
+  if (!supabase) return [];
+  const cutoffIso = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
+  try {
+    const [draftsRes, articlesRes] = await Promise.all([
+      supabase
+        .from('article_drafts')
+        .select('title')
+        .gte('created_at', cutoffIso)
+        .order('created_at', { ascending: false })
+        .limit(150),
+      supabase
+        .from('articles')
+        .select('title')
+        .gte('published_at', cutoffIso)
+        .order('published_at', { ascending: false })
+        .limit(150),
+    ]);
+
+    const seen = new Set<string>();
+    const titles: string[] = [];
+    for (const row of [...(draftsRes.data || []), ...(articlesRes.data || [])]) {
+      const t = String(row?.title || '').trim();
+      if (!t) continue;
+      const key = t.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      titles.push(t);
+    }
+    return titles;
+  } catch {
+    return [];
+  }
+}
+
 export async function insertDraftToSupabase(
   draft: RewrittenDraftPayload
 ): Promise<{ success: boolean; id?: string; error?: string }> {
